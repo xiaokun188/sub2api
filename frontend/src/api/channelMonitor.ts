@@ -4,6 +4,7 @@
  */
 
 import { apiClient } from './client'
+import type { MonitorCapabilitySummary } from './monitorCapability'
 import type { MonitorQuotaSnapshot, Provider, MonitorStatus } from './admin/channelMonitor'
 
 export type { Provider, MonitorStatus } from './admin/channelMonitor'
@@ -22,6 +23,7 @@ export interface MonitorTimelinePoint {
 }
 
 export interface UserMonitorView {
+	capability?: MonitorCapabilitySummary
   id: number
   name: string
   provider: Provider

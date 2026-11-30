@@ -7252,6 +7252,13 @@
                 </div>
                 <Toggle v-model="form.channel_monitor_show_quota" />
               </div>
+              <div class="flex items-start justify-between gap-4">
+                <div class="min-w-0">
+                  <p class="text-sm font-medium text-gray-900 dark:text-white">{{ t('admin.settings.features.channelMonitor.showAuthenticity') }}</p>
+                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('admin.settings.features.channelMonitor.showAuthenticityHint') }}</p>
+                </div>
+                <Toggle v-model="form.channel_monitor_show_authenticity" />
+              </div>
             </div>
           </div>
         </div>
@@ -9686,6 +9693,7 @@ type SettingsForm = Omit<
   /** Form always binds a concrete boolean (SystemSettings marks this optional). */
   channel_monitor_hide_throughput: boolean;
   channel_monitor_show_quota: boolean;
+  channel_monitor_show_authenticity: boolean;
   channel_monitor_hide_user_ranking: boolean;
   smtp_password: string;
   turnstile_secret_key: string;
@@ -10020,6 +10028,7 @@ const form = reactive<SettingsForm>({
   channel_monitor_default_interval_seconds: 60,
   channel_monitor_hide_throughput: false,
   channel_monitor_show_quota: false,
+  channel_monitor_show_authenticity: true,
   channel_monitor_hide_user_ranking: false,
   // Available Channels feature switch
   available_channels_enabled: false,
@@ -11051,6 +11060,7 @@ async function loadSettings() {
     form.channel_monitor_hide_throughput = Boolean(
       settings.channel_monitor_hide_throughput
     );
+    form.channel_monitor_show_authenticity = settings.channel_monitor_show_authenticity !== false;
     form.channel_monitor_show_quota = Boolean(
       settings.channel_monitor_show_quota
     );
@@ -11755,6 +11765,7 @@ async function saveSettings() {
         Number(form.channel_monitor_default_interval_seconds) || 60,
       channel_monitor_hide_throughput: Boolean(form.channel_monitor_hide_throughput),
       channel_monitor_show_quota: Boolean(form.channel_monitor_show_quota),
+      channel_monitor_show_authenticity: Boolean(form.channel_monitor_show_authenticity),
       channel_monitor_hide_user_ranking: Boolean(form.channel_monitor_hide_user_ranking),
       // Available Channels feature switch
       available_channels_enabled: form.available_channels_enabled,

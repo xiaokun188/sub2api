@@ -1,4 +1,5 @@
 import { apiClient } from './client'
+import type { MonitorCapabilitySummary } from './monitorCapability'
 
 export type MonitorRange = '90m' | '24h' | '7d' | '30d'
 export type HealthState = 'unknown' | 'healthy' | 'warning' | 'critical'
@@ -99,6 +100,7 @@ export interface MonitorCoverage {
 }
 
 export interface MonitorConfig {
+  authenticity_bindings?: Array<{ platform: string; group_id: number; monitor_id: number }>
   version: number
   enabled: boolean
   refresh_interval_seconds: 60 | 300
@@ -159,6 +161,7 @@ export interface MonitorMatrixBucket {
 }
 
 export interface MonitorMatrixRow {
+  capability?: MonitorCapabilitySummary
   platform: string
   group_id?: number
   group_name?: string

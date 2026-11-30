@@ -47,7 +47,14 @@ func (s *settingPublicRepoStub) SetMultiple(ctx context.Context, settings map[st
 }
 
 func (s *settingPublicRepoStub) GetAll(ctx context.Context) (map[string]string, error) {
-	panic("unexpected GetAll call")
+	if s.err != nil {
+		return nil, s.err
+	}
+	values := make(map[string]string, len(s.values))
+	for key, value := range s.values {
+		values[key] = value
+	}
+	return values, nil
 }
 
 func (s *settingPublicRepoStub) Delete(ctx context.Context, key string) error {
@@ -115,6 +122,32 @@ func TestSettingService_ChannelMonitorHideThroughputDefaultsToPrivate(t *testing
 			SettingKeyChannelMonitorHideThroughput: value,
 		}}, &config.Config{}).GetChannelMonitorRuntime(context.Background())
 		require.False(t, runtime.HideThroughput, "value=%q", value)
+	}
+}
+
+func TestSettingService_ChannelMonitorShowAuthenticityDefaultsToVisible(t *testing.T) {
+	missingService := NewSettingService(&settingPublicRepoStub{values: map[string]string{}}, &config.Config{})
+	missingPublic, err := missingService.GetPublicSettings(context.Background())
+	require.NoError(t, err)
+	require.True(t, missingPublic.ChannelMonitorShowAuthenticity)
+	require.True(t, missingService.GetChannelMonitorRuntime(context.Background()).ShowAuthenticity)
+	missingAdmin, err := missingService.GetAllSettings(context.Background())
+	require.NoError(t, err)
+	require.True(t, missingAdmin.ChannelMonitorShowAuthenticity)
+
+	for _, value := range []string{"", "false", "0", "off", "disabled", "TRUE", "1", "true"} {
+		svc := NewSettingService(&settingPublicRepoStub{values: map[string]string{
+			SettingKeyChannelMonitorShowAuthenticity: value,
+		}}, &config.Config{})
+		runtime := svc.GetChannelMonitorRuntime(context.Background())
+		public, err := svc.GetPublicSettings(context.Background())
+		require.NoError(t, err)
+		want := value != "false" && value != "0" && value != "off" && value != "disabled"
+		require.Equal(t, want, runtime.ShowAuthenticity, "value=%q", value)
+		require.Equal(t, want, public.ChannelMonitorShowAuthenticity, "value=%q", value)
+		admin, err := svc.GetAllSettings(context.Background())
+		require.NoError(t, err)
+		require.Equal(t, want, admin.ChannelMonitorShowAuthenticity, "value=%q", value)
 	}
 }
 

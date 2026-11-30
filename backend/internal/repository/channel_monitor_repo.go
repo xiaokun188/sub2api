@@ -10,8 +10,10 @@ import (
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitor"
+	"github.com/Wei-Shaw/sub2api/ent/channelmonitorauthenticitycheck"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorhistory"
 	"github.com/Wei-Shaw/sub2api/internal/domain"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/usagestats"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/lib/pq"
 
@@ -54,7 +56,10 @@ func (r *channelMonitorRepository) Create(ctx context.Context, m *service.Channe
 		SetCreatedBy(m.CreatedBy).
 		SetExtraHeaders(channelMonitorHeadersForPersistence(m)).
 		SetBodyOverrideMode(defaultBodyModeRepo(m.BodyOverrideMode)).
-		SetCheckMode(defaultCheckModeRepo(m.CheckMode))
+		SetCheckMode(defaultCheckModeRepo(m.CheckMode)).
+		SetAuthenticityEnabled(m.AuthenticityEnabled).
+		SetAuthenticityEveryN(defaultAuthenticityEveryNRepo(m.AuthenticityEveryN)).
+		SetAuthenticityModels(emptySliceIfNil(m.AuthenticityModels))
 	if m.TemplateID != nil {
 		builder = builder.SetTemplateID(*m.TemplateID)
 	}
@@ -125,7 +130,10 @@ func (r *channelMonitorRepository) Update(ctx context.Context, m *service.Channe
 		SetJitterSeconds(m.JitterSeconds).
 		SetExtraHeaders(channelMonitorHeadersForPersistence(m)).
 		SetBodyOverrideMode(defaultBodyModeRepo(m.BodyOverrideMode)).
-		SetCheckMode(defaultCheckModeRepo(m.CheckMode))
+		SetCheckMode(defaultCheckModeRepo(m.CheckMode)).
+		SetAuthenticityEnabled(m.AuthenticityEnabled).
+		SetAuthenticityEveryN(defaultAuthenticityEveryNRepo(m.AuthenticityEveryN)).
+		SetAuthenticityModels(emptySliceIfNil(m.AuthenticityModels))
 	if m.TemplateID != nil {
 		updater = updater.SetTemplateID(*m.TemplateID)
 	} else {
@@ -242,7 +250,12 @@ func (r *channelMonitorRepository) InsertHistoryBatch(ctx context.Context, rows 
 			SetModel(row.Model).
 			SetStatus(channelmonitorhistory.Status(row.Status)).
 			SetMessage(row.Message).
-			SetCheckedAt(row.CheckedAt)
+			SetCheckedAt(row.CheckedAt).
+			SetInputTokens(row.InputTokens).
+			SetOutputTokens(row.OutputTokens).
+			SetCacheCreationTokens(row.CacheCreationTokens).
+			SetCacheReadTokens(row.CacheReadTokens).
+			SetCost(row.Cost)
 		if row.LatencyMs != nil {
 			c = c.SetLatencyMs(*row.LatencyMs)
 		}
@@ -296,6 +309,160 @@ func (r *channelMonitorRepository) ListHistory(ctx context.Context, monitorID in
 		out = append(out, entry)
 	}
 	return out, nil
+}
+
+func (r *channelMonitorRepository) InsertAuthenticityCheck(ctx context.Context, result *service.AuthenticityResult) error {
+	if result == nil {
+		return nil
+	}
+	signals := make([]map[string]any, 0, len(result.Signals))
+	for _, signal := range result.Signals {
+		signals = append(signals, map[string]any{"signal": signal.Signal, "result": signal.Result, "weight": signal.Weight, "detail": signal.Detail})
+	}
+	b := r.client.ChannelMonitorAuthenticityCheck.Create().
+		SetMonitorID(result.MonitorID).SetModel(result.Model).
+		SetVerdict(channelmonitorauthenticitycheck.Verdict(result.Verdict)).SetScore(result.Score).
+		SetSignals(signals).SetCost(result.Cost).SetCheckedAt(result.CheckedAt)
+	if result.LatencyMs != nil {
+		b.SetLatencyMs(*result.LatencyMs)
+	}
+	_, err := b.Save(ctx)
+	if err != nil {
+		return fmt.Errorf("insert authenticity check: %w", err)
+	}
+	return nil
+}
+
+func (r *channelMonitorRepository) ListAuthenticityHistory(ctx context.Context, monitorID int64, model string, limit int) ([]*service.AuthenticityHistoryEntry, error) {
+	q := r.client.ChannelMonitorAuthenticityCheck.Query().Where(channelmonitorauthenticitycheck.MonitorIDEQ(monitorID))
+	if strings.TrimSpace(model) != "" {
+		q = q.Where(channelmonitorauthenticitycheck.ModelEQ(model))
+	}
+	rows, err := q.Order(dbent.Desc(channelmonitorauthenticitycheck.FieldCheckedAt)).Limit(limit).All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list authenticity history: %w", err)
+	}
+	out := make([]*service.AuthenticityHistoryEntry, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, authenticityEntry(row))
+	}
+	return out, nil
+}
+
+func (r *channelMonitorRepository) LatestAuthenticityForMonitorIDs(ctx context.Context, ids []int64) (map[int64]*service.AuthenticityHistoryEntry, error) {
+	out := make(map[int64]*service.AuthenticityHistoryEntry, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	const q = `SELECT DISTINCT ON (monitor_id) id, monitor_id, model, verdict, score, signals, latency_ms, cost, checked_at FROM channel_monitor_authenticity_checks WHERE monitor_id = ANY($1) ORDER BY monitor_id, checked_at DESC`
+	rows, err := r.db.QueryContext(ctx, q, pq.Array(ids))
+	if err != nil {
+		return nil, fmt.Errorf("query latest authenticity: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, monitorID int64
+		var model, verdict string
+		var score int
+		var signals []byte
+		var latency sql.NullInt64
+		var cost float64
+		var checked time.Time
+		if err := rows.Scan(&id, &monitorID, &model, &verdict, &score, &signals, &latency, &cost, &checked); err != nil {
+			return nil, err
+		}
+		entry := &service.AuthenticityHistoryEntry{ID: id, Model: model, Verdict: verdict, Score: score, Cost: cost, CheckedAt: checked}
+		if latency.Valid {
+			v := int(latency.Int64)
+			entry.LatencyMs = &v
+		}
+		_ = json.Unmarshal(signals, &entry.Signals)
+		out[monitorID] = entry
+	}
+	return out, rows.Err()
+}
+
+// ListRecentAuthenticityForMonitors reads a bounded window for the exact
+// (monitor, model) pairs in one query, so another model cannot color this card.
+func (r *channelMonitorRepository) ListRecentAuthenticityForMonitors(ctx context.Context, ids []int64, models map[int64]string, limit int) (map[int64][]*service.AuthenticityHistoryEntry, error) {
+	out := make(map[int64][]*service.AuthenticityHistoryEntry, len(ids))
+	pairIDs, pairModels := buildMonitorModelPairs(ids, models)
+	if len(pairIDs) == 0 {
+		return out, nil
+	}
+	if limit <= 0 || limit > 20 {
+		limit = 20
+	}
+	const query = `WITH targets AS (
+		SELECT unnest($1::bigint[]) AS monitor_id, unnest($2::text[]) AS model
+	), recent AS (
+		SELECT h.monitor_id, h.model, h.signals, h.checked_at,
+		       ROW_NUMBER() OVER (PARTITION BY h.monitor_id ORDER BY h.checked_at DESC, h.id DESC) AS rn
+		FROM channel_monitor_authenticity_checks h
+		JOIN targets t ON t.monitor_id = h.monitor_id AND t.model = h.model
+	)
+	SELECT monitor_id, model, signals, checked_at FROM recent
+	WHERE rn <= $3 ORDER BY monitor_id, checked_at DESC, rn`
+	rows, err := r.db.QueryContext(ctx, query, pq.Array(pairIDs), pq.Array(pairModels), limit)
+	if err != nil {
+		return nil, fmt.Errorf("query recent capability history: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var monitorID int64
+		var signals []byte
+		entry := &service.AuthenticityHistoryEntry{}
+		if err := rows.Scan(&monitorID, &entry.Model, &signals, &entry.CheckedAt); err != nil {
+			return nil, err
+		}
+		if err := json.Unmarshal(signals, &entry.Signals); err != nil {
+			return nil, fmt.Errorf("decode capability signals: %w", err)
+		}
+		out[monitorID] = append(out[monitorID], entry)
+	}
+	return out, rows.Err()
+}
+
+func (r *channelMonitorRepository) DeleteAuthenticityBefore(ctx context.Context, before time.Time) (int64, error) {
+	res, err := r.db.ExecContext(ctx, `DELETE FROM channel_monitor_authenticity_checks WHERE checked_at < $1`, before)
+	if err != nil {
+		return 0, fmt.Errorf("delete authenticity before: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	return n, nil
+}
+
+func authenticityEntry(row *dbent.ChannelMonitorAuthenticityCheck) *service.AuthenticityHistoryEntry {
+	if row == nil {
+		return nil
+	}
+	signals := make([]service.AuthenticitySignal, 0, len(row.Signals))
+	for _, raw := range row.Signals {
+		signals = append(signals, service.AuthenticitySignal{Signal: stringValue(raw["signal"]), Result: stringValue(raw["result"]), Weight: intValue(raw["weight"]), Detail: stringValue(raw["detail"])})
+	}
+	return &service.AuthenticityHistoryEntry{ID: row.ID, Model: row.Model, Verdict: string(row.Verdict), Score: row.Score, Signals: signals, LatencyMs: row.LatencyMs, Cost: row.Cost, CheckedAt: row.CheckedAt}
+}
+
+func stringValue(v any) string {
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return ""
+}
+func intValue(v any) int {
+	switch n := v.(type) {
+	case float64:
+		return int(n)
+	case int:
+		return n
+	case json.Number:
+		i, _ := n.Int64()
+		return int(i)
+	}
+	return 0
 }
 
 // ---------- 用户视图聚合（原生 SQL） ----------
@@ -619,6 +786,7 @@ func (r *channelMonitorRepository) UpsertDailyRollupsFor(ctx context.Context, ta
 		    operational_count, degraded_count, failed_count, error_count,
 		    sum_latency_ms, count_latency,
 		    sum_ping_latency_ms, count_ping_latency,
+		    sum_input_tokens, sum_output_tokens, sum_cost,
 		    computed_at
 		)
 		SELECT
@@ -635,6 +803,9 @@ func (r *channelMonitorRepository) UpsertDailyRollupsFor(ctx context.Context, ta
 		    COUNT(latency_ms)                                                AS count_latency,
 		    COALESCE(SUM(ping_latency_ms) FILTER (WHERE ping_latency_ms IS NOT NULL), 0)   AS sum_ping_latency_ms,
 		    COUNT(ping_latency_ms)                                           AS count_ping_latency,
+		    COALESCE(SUM(input_tokens), 0)                                    AS sum_input_tokens,
+		    COALESCE(SUM(output_tokens), 0)                                   AS sum_output_tokens,
+		    COALESCE(SUM(cost), 0)                                            AS sum_cost,
 		    NOW()
 		FROM channel_monitor_histories
 		WHERE checked_at >= $1::date
@@ -651,6 +822,9 @@ func (r *channelMonitorRepository) UpsertDailyRollupsFor(ctx context.Context, ta
 		    count_latency       = EXCLUDED.count_latency,
 		    sum_ping_latency_ms = EXCLUDED.sum_ping_latency_ms,
 		    count_ping_latency  = EXCLUDED.count_ping_latency,
+		    sum_input_tokens    = EXCLUDED.sum_input_tokens,
+		    sum_output_tokens   = EXCLUDED.sum_output_tokens,
+		    sum_cost            = EXCLUDED.sum_cost,
 		    computed_at         = NOW()
 	`
 	res, err := r.db.ExecContext(ctx, q, targetDate)
@@ -662,6 +836,128 @@ func (r *channelMonitorRepository) UpsertDailyRollupsFor(ctx context.Context, ta
 		return 0, fmt.Errorf("rows affected (upsert rollups): %w", err)
 	}
 	return n, nil
+}
+
+// GetMonitorCostSummary combines retained rollups with the current-day detail rows.
+func (r *channelMonitorRepository) GetMonitorCostSummary(ctx context.Context, start, end time.Time) (float64, int64, error) {
+	const q = `
+		WITH totals AS (
+			SELECT COALESCE(SUM(sum_cost), 0)::float8 AS cost, COALESCE(SUM(total_checks), 0)::bigint AS checks
+			FROM channel_monitor_daily_rollups
+			WHERE bucket_date >= $1::date AND bucket_date < LEAST($2::date, CURRENT_DATE)
+			UNION ALL
+			SELECT COALESCE(SUM(cost), 0)::float8 AS cost, COUNT(*)::bigint AS checks
+			FROM channel_monitor_histories
+			WHERE checked_at >= GREATEST($1, CURRENT_DATE::timestamptz) AND checked_at < $2
+		)
+		SELECT COALESCE(SUM(cost), 0), COALESCE(SUM(checks), 0) FROM totals
+	`
+	var cost float64
+	var checks int64
+	if err := r.db.QueryRowContext(ctx, q, start, end).Scan(&cost, &checks); err != nil {
+		return 0, 0, fmt.Errorf("get channel monitor cost summary: %w", err)
+	}
+	return cost, checks, nil
+}
+
+// GetMonitorCostTrend returns daily probe costs from rollups and unaggregated current-day rows.
+func (r *channelMonitorRepository) GetMonitorCostTrend(ctx context.Context, start, end time.Time, timezone string) (results []usagestats.MonitorCostTrendPoint, err error) {
+	if strings.TrimSpace(timezone) == "" {
+		timezone = "UTC"
+	}
+	const q = `
+		WITH daily AS (
+			SELECT TO_CHAR(bucket_date, 'YYYY-MM-DD') AS day, SUM(sum_cost)::float8 AS cost, SUM(total_checks)::bigint AS checks
+			FROM channel_monitor_daily_rollups
+			WHERE bucket_date >= $1::date AND bucket_date < LEAST($2::date, CURRENT_DATE)
+			GROUP BY bucket_date
+			UNION ALL
+			SELECT TO_CHAR(date_trunc('day', checked_at AT TIME ZONE $3), 'YYYY-MM-DD') AS day,
+			       SUM(cost)::float8 AS cost, COUNT(*)::bigint AS checks
+			FROM channel_monitor_histories
+			WHERE checked_at >= GREATEST($1, CURRENT_DATE::timestamptz) AND checked_at < $2
+			GROUP BY date_trunc('day', checked_at AT TIME ZONE $3)
+		)
+		SELECT day, SUM(cost)::float8, SUM(checks)::bigint
+		FROM daily GROUP BY day ORDER BY day
+	`
+	rows, queryErr := r.db.QueryContext(ctx, q, start, end, timezone)
+	if queryErr != nil {
+		return nil, fmt.Errorf("get channel monitor cost trend: %w", queryErr)
+	}
+	defer func() {
+		if closeErr := rows.Close(); closeErr != nil && err == nil {
+			err = closeErr
+			results = nil
+		}
+	}()
+	results = make([]usagestats.MonitorCostTrendPoint, 0)
+	for rows.Next() {
+		var point usagestats.MonitorCostTrendPoint
+		if err = rows.Scan(&point.Date, &point.Cost, &point.Checks); err != nil {
+			return nil, err
+		}
+		results = append(results, point)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	return results, nil
+}
+
+// GetMonitorCostByMonitor groups probe cost by monitor and model.
+func (r *channelMonitorRepository) GetMonitorCostByMonitor(ctx context.Context, start, end time.Time, limit int) (results []usagestats.MonitorCostStat, err error) {
+	if limit <= 0 || limit > 500 {
+		limit = 50
+	}
+	const q = `
+		WITH costs AS (
+			SELECT monitor_id, model, SUM(total_checks)::bigint AS checks,
+			       SUM(sum_input_tokens)::bigint AS input_tokens, SUM(sum_output_tokens)::bigint AS output_tokens,
+			       SUM(sum_cost)::float8 AS cost
+			FROM channel_monitor_daily_rollups
+			WHERE bucket_date >= $1::date AND bucket_date < LEAST($2::date, CURRENT_DATE)
+			GROUP BY monitor_id, model
+			UNION ALL
+			SELECT monitor_id, model, COUNT(*)::bigint AS checks,
+			       SUM(input_tokens)::bigint AS input_tokens, SUM(output_tokens)::bigint AS output_tokens,
+			       SUM(cost)::float8 AS cost
+			FROM channel_monitor_histories
+			WHERE checked_at >= GREATEST($1, CURRENT_DATE::timestamptz) AND checked_at < $2
+			GROUP BY monitor_id, model
+		), totals AS (
+			SELECT monitor_id, model, SUM(checks)::bigint AS checks,
+			       SUM(input_tokens)::bigint AS input_tokens, SUM(output_tokens)::bigint AS output_tokens,
+			       SUM(cost)::float8 AS cost
+			FROM costs GROUP BY monitor_id, model
+		)
+		SELECT m.id, m.name, m.provider, t.model, t.checks, t.input_tokens, t.output_tokens, t.cost
+		FROM totals t JOIN channel_monitors m ON m.id = t.monitor_id
+		ORDER BY t.cost DESC, t.checks DESC, m.id, t.model
+		LIMIT $3
+	`
+	rows, queryErr := r.db.QueryContext(ctx, q, start, end, limit)
+	if queryErr != nil {
+		return nil, fmt.Errorf("get channel monitor cost ranking: %w", queryErr)
+	}
+	defer func() {
+		if closeErr := rows.Close(); closeErr != nil && err == nil {
+			err = closeErr
+			results = nil
+		}
+	}()
+	results = make([]usagestats.MonitorCostStat, 0)
+	for rows.Next() {
+		var stat usagestats.MonitorCostStat
+		if err = rows.Scan(&stat.MonitorID, &stat.Name, &stat.Provider, &stat.Model, &stat.Checks, &stat.InputTokens, &stat.OutputTokens, &stat.Cost); err != nil {
+			return nil, err
+		}
+		results = append(results, stat)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+	return results, nil
 }
 
 // DeleteRollupsBefore 物理删 bucket_date < beforeDate 的聚合行，同样分批。
@@ -790,6 +1086,9 @@ func entToServiceMonitor(row *dbent.ChannelMonitor) *service.ChannelMonitor {
 		BodyOverrideMode:     row.BodyOverrideMode,
 		BodyOverride:         row.BodyOverride,
 		CheckMode:            defaultCheckModeRepo(row.CheckMode),
+		AuthenticityEnabled:  row.AuthenticityEnabled,
+		AuthenticityEveryN:   defaultAuthenticityEveryNRepo(row.AuthenticityEveryN),
+		AuthenticityModels:   emptySliceIfNil(row.AuthenticityModels),
 		DuplicateOperationID: duplicateOperationID,
 	}
 	if row.TemplateID != nil {
@@ -850,6 +1149,13 @@ func defaultCheckModeRepo(checkMode string) string {
 		return "probe"
 	}
 	return checkMode
+}
+
+func defaultAuthenticityEveryNRepo(n int) int {
+	if n < 5 {
+		return 10
+	}
+	return n
 }
 
 func emptySliceIfNil(in []string) []string {

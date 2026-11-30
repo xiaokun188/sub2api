@@ -77,6 +77,13 @@ func runCheckForModel(ctx context.Context, provider, endpoint, apiKey, model str
 		res.Message = truncateMessage(sanitizeErrorMessage(err.Error()))
 		return res
 	}
+	if statusCode >= 200 && statusCode < 300 {
+		usage := parseMonitorUsage(provider, checkAPIMode(opts), []byte(rawBody))
+		res.InputTokens = usage.InputTokens
+		res.OutputTokens = usage.OutputTokens
+		res.CacheCreationTokens = usage.CacheCreationTokens
+		res.CacheReadTokens = usage.CacheReadTokens
+	}
 	if statusCode < 200 || statusCode >= 300 {
 		// 错误路径：用 rawBody 而非 respText（gjson textPath 抽取在错误响应里通常为空，
 		// 会丢掉真正的上游错误信息，例如 `{"error":{"message":"No available accounts ..."}}`）。
@@ -162,6 +169,15 @@ type providerAdapter struct {
 	buildHeaders func(apiKey string) map[string]string
 	textPath     string // gjson 提取响应文本的 path
 	extractText  func([]byte) string
+	extractUsage func([]byte) MonitorUsageTokens
+}
+
+// MonitorUsageTokens is token usage reported by a provider's probe response.
+type MonitorUsageTokens struct {
+	InputTokens         int
+	OutputTokens        int
+	CacheCreationTokens int
+	CacheReadTokens     int
 }
 
 // providerAdapters 全部已支持的 provider。键值即 MonitorProvider* 字符串。
@@ -191,7 +207,8 @@ var providerAdapters = map[string]providerAdapter{
 				"anthropic-version": monitorAnthropicAPIVersion,
 			}
 		},
-		extractText: extractAnthropicMonitorText,
+		extractText:  extractAnthropicMonitorText,
+		extractUsage: extractAnthropicMonitorUsage,
 	},
 	MonitorProviderGemini: {
 		// Gemini 把 model 名写在 URL path 上：/v1beta/models/{model}:generateContent
@@ -208,7 +225,8 @@ var providerAdapters = map[string]providerAdapter{
 		buildHeaders: func(apiKey string) map[string]string {
 			return map[string]string{"x-goog-api-key": apiKey}
 		},
-		textPath: "candidates.0.content.parts.0.text",
+		textPath:     "candidates.0.content.parts.0.text",
+		extractUsage: extractGeminiMonitorUsage,
 	},
 }
 
@@ -244,7 +262,8 @@ func newOpenAICompatibleChatAdapter(path string) providerAdapter {
 		buildHeaders: func(apiKey string) map[string]string {
 			return map[string]string{"Authorization": "Bearer " + apiKey}
 		},
-		textPath: "choices.0.message.content",
+		textPath:     "choices.0.message.content",
+		extractUsage: extractOpenAIChatMonitorUsage,
 	}
 }
 
@@ -263,7 +282,8 @@ var providerOpenAIResponsesAdapter = providerAdapter{
 	buildHeaders: func(apiKey string) map[string]string {
 		return map[string]string{"Authorization": "Bearer " + apiKey}
 	},
-	textPath: "output.0.content.0.text",
+	textPath:     "output.0.content.0.text",
+	extractUsage: extractOpenAIResponsesMonitorUsage,
 }
 
 // providerAdapterFor 按 provider + api_mode 选择具体 adapter。
@@ -273,6 +293,68 @@ func providerAdapterFor(provider, apiMode string) (providerAdapter, string, bool
 	}
 	adapter, ok := providerAdapters[provider]
 	return adapter, MonitorAPIModeChatCompletions, ok
+}
+
+func parseMonitorUsage(provider, apiMode string, respBytes []byte) MonitorUsageTokens {
+	adapter, _, ok := providerAdapterFor(provider, apiMode)
+	if !ok || adapter.extractUsage == nil {
+		return MonitorUsageTokens{}
+	}
+	return adapter.extractUsage(respBytes)
+}
+
+func extractAnthropicMonitorUsage(body []byte) MonitorUsageTokens {
+	return MonitorUsageTokens{
+		InputTokens:         int(gjson.GetBytes(body, "usage.input_tokens").Int()),
+		OutputTokens:        int(gjson.GetBytes(body, "usage.output_tokens").Int()),
+		CacheCreationTokens: int(gjson.GetBytes(body, "usage.cache_creation_input_tokens").Int()),
+		CacheReadTokens:     int(gjson.GetBytes(body, "usage.cache_read_input_tokens").Int()),
+	}
+}
+
+func extractOpenAIChatMonitorUsage(body []byte) MonitorUsageTokens {
+	cached := int(gjson.GetBytes(body, "usage.prompt_tokens_details.cached_tokens").Int())
+	created := int(gjson.GetBytes(body, "usage.prompt_tokens_details.cache_write_tokens").Int())
+	if created == 0 {
+		created = int(gjson.GetBytes(body, "usage.cache_creation_input_tokens").Int())
+	}
+	return MonitorUsageTokens{
+		InputTokens:         nonCachedMonitorInput(int(gjson.GetBytes(body, "usage.prompt_tokens").Int()), cached, created),
+		OutputTokens:        int(gjson.GetBytes(body, "usage.completion_tokens").Int()),
+		CacheCreationTokens: created,
+		CacheReadTokens:     cached,
+	}
+}
+
+func extractOpenAIResponsesMonitorUsage(body []byte) MonitorUsageTokens {
+	cached := int(gjson.GetBytes(body, "usage.input_tokens_details.cached_tokens").Int())
+	created := int(gjson.GetBytes(body, "usage.input_tokens_details.cache_write_tokens").Int())
+	if created == 0 {
+		created = int(gjson.GetBytes(body, "usage.cache_creation_input_tokens").Int())
+	}
+	return MonitorUsageTokens{
+		InputTokens:         nonCachedMonitorInput(int(gjson.GetBytes(body, "usage.input_tokens").Int()), cached, created),
+		OutputTokens:        int(gjson.GetBytes(body, "usage.output_tokens").Int()),
+		CacheCreationTokens: created,
+		CacheReadTokens:     cached,
+	}
+}
+
+func extractGeminiMonitorUsage(body []byte) MonitorUsageTokens {
+	cached := int(gjson.GetBytes(body, "usageMetadata.cachedContentTokenCount").Int())
+	return MonitorUsageTokens{
+		InputTokens:     nonCachedMonitorInput(int(gjson.GetBytes(body, "usageMetadata.promptTokenCount").Int()), cached, 0),
+		OutputTokens:    int(gjson.GetBytes(body, "usageMetadata.candidatesTokenCount").Int()),
+		CacheReadTokens: cached,
+	}
+}
+
+func nonCachedMonitorInput(total, cached, created int) int {
+	remaining := total - cached - created
+	if remaining < 0 {
+		return 0
+	}
+	return remaining
 }
 
 // callProvider 通过 providerAdapters 分发到具体实现。

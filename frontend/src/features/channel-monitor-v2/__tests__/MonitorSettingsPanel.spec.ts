@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   getConfig: vi.fn(),
   updateConfig: vi.fn(),
   groups: vi.fn(),
+  monitors: vi.fn(),
   showError: vi.fn(),
   showSuccess: vi.fn(),
 }))
@@ -17,7 +18,7 @@ vi.mock('@/api/channelMonitorV2', () => ({
   updateConfig: mocks.updateConfig,
   MONITOR_ERROR_CATEGORIES: ['authentication', 'network'],
 }))
-vi.mock('@/api/admin', () => ({ adminAPI: { groups: { getAllIncludingInactive: mocks.groups } } }))
+vi.mock('@/api/admin', () => ({ adminAPI: { groups: { getAllIncludingInactive: mocks.groups }, channelMonitor: { list: mocks.monitors } } }))
 vi.mock('@/stores/app', () => ({ useAppStore: () => ({
   cachedPublicSettings: { channel_monitor_enabled: true },
   showError: mocks.showError,
@@ -34,6 +35,7 @@ vi.mock('vue-i18n', () => ({
 function config(): MonitorConfig {
   return {
     version: 2,
+    authenticity_bindings: [],
     enabled: true,
     refresh_interval_seconds: 60,
     platforms: [
@@ -71,10 +73,27 @@ async function add(wrapper: Awaited<ReturnType<typeof panel>>, platform: string)
 beforeEach(() => {
   vi.clearAllMocks()
   mocks.groups.mockResolvedValue([])
+  mocks.monitors.mockResolvedValue({ items: [], total: 0 })
   mocks.updateConfig.mockImplementation(async (value) => JSON.parse(JSON.stringify(value)))
 })
 
 describe('MonitorSettingsPanel platform configuration', () => {
+  it('binds a channel group to an explicit probe source and saves that association', async () => {
+    mocks.groups.mockResolvedValue([{ id: 7, name: 'Channel A', platform: 'openai' }])
+    mocks.monitors.mockResolvedValue({ items: [{ id: 11, name: 'Probe A', provider: 'openai', authenticity_enabled: true, primary_model: 'target', check_mode: 'probe' }], total: 1 })
+    const wrapper = await panel()
+    const addBinding = wrapper.findAll('button').find(item => item.text() === 'monitorCapability.bindings.add')!
+    await addBinding.trigger('click')
+    expect(button(wrapper, 'save').attributes('disabled')).toBeDefined()
+    const selectors = wrapper.findAll('select')
+    await selectors[0].setValue('7')
+    await selectors[1].setValue('11')
+    await button(wrapper, 'save').trigger('click')
+    await flushPromises()
+    expect(mocks.updateConfig.mock.calls[0][0].authenticity_bindings).toEqual([{ platform: 'openai', group_id: 7, monitor_id: 11 }])
+    wrapper.unmount()
+  })
+
   it('adds a missing provider and saves its models without changing existing settings', async () => {
     const original = config()
     const wrapper = await panel(original)

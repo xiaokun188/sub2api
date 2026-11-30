@@ -10,6 +10,7 @@ const { isQuotaVisible } = vi.hoisted(() => ({
 
 vi.mock('@/utils/featureFlags', () => ({
   isChannelMonitorQuotaVisible: () => isQuotaVisible(),
+  isChannelMonitorAuthenticityVisible: () => false,
 }))
 
 vi.mock('vue-i18n', async () => {

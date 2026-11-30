@@ -61,6 +61,12 @@ type ChannelMonitor struct {
 	BodyOverrideMode string `json:"body_override_mode,omitempty"`
 	// BodyOverride holds the value of the "body_override" field.
 	BodyOverride map[string]interface{} `json:"body_override,omitempty"`
+	// Run model authenticity and capability probes alongside active health checks
+	AuthenticityEnabled bool `json:"authenticity_enabled,omitempty"`
+	// AuthenticityEveryN holds the value of the "authenticity_every_n" field.
+	AuthenticityEveryN int `json:"authenticity_every_n,omitempty"`
+	// Models to include in authenticity checks; empty means primary_model
+	AuthenticityModels []string `json:"authenticity_models,omitempty"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the ChannelMonitorQuery when eager-loading is set.
 	Edges        ChannelMonitorEdges `json:"edges"`
@@ -73,11 +79,13 @@ type ChannelMonitorEdges struct {
 	History []*ChannelMonitorHistory `json:"history,omitempty"`
 	// DailyRollups holds the value of the daily_rollups edge.
 	DailyRollups []*ChannelMonitorDailyRollup `json:"daily_rollups,omitempty"`
+	// AuthenticityChecks holds the value of the authenticity_checks edge.
+	AuthenticityChecks []*ChannelMonitorAuthenticityCheck `json:"authenticity_checks,omitempty"`
 	// RequestTemplate holds the value of the request_template edge.
 	RequestTemplate *ChannelMonitorRequestTemplate `json:"request_template,omitempty"`
 	// loadedTypes holds the information for reporting if a
 	// type was loaded (or requested) in eager-loading or not.
-	loadedTypes [3]bool
+	loadedTypes [4]bool
 }
 
 // HistoryOrErr returns the History value or an error if the edge
@@ -98,12 +106,21 @@ func (e ChannelMonitorEdges) DailyRollupsOrErr() ([]*ChannelMonitorDailyRollup, 
 	return nil, &NotLoadedError{edge: "daily_rollups"}
 }
 
+// AuthenticityChecksOrErr returns the AuthenticityChecks value or an error if the edge
+// was not loaded in eager-loading.
+func (e ChannelMonitorEdges) AuthenticityChecksOrErr() ([]*ChannelMonitorAuthenticityCheck, error) {
+	if e.loadedTypes[2] {
+		return e.AuthenticityChecks, nil
+	}
+	return nil, &NotLoadedError{edge: "authenticity_checks"}
+}
+
 // RequestTemplateOrErr returns the RequestTemplate value or an error if the edge
 // was not loaded in eager-loading, or loaded but was not found.
 func (e ChannelMonitorEdges) RequestTemplateOrErr() (*ChannelMonitorRequestTemplate, error) {
 	if e.RequestTemplate != nil {
 		return e.RequestTemplate, nil
-	} else if e.loadedTypes[2] {
+	} else if e.loadedTypes[3] {
 		return nil, &NotFoundError{label: channelmonitorrequesttemplate.Label}
 	}
 	return nil, &NotLoadedError{edge: "request_template"}
@@ -114,11 +131,11 @@ func (*ChannelMonitor) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case channelmonitor.FieldExtraModels, channelmonitor.FieldExtraHeaders, channelmonitor.FieldBodyOverride:
+		case channelmonitor.FieldExtraModels, channelmonitor.FieldExtraHeaders, channelmonitor.FieldBodyOverride, channelmonitor.FieldAuthenticityModels:
 			values[i] = new([]byte)
-		case channelmonitor.FieldEnabled:
+		case channelmonitor.FieldEnabled, channelmonitor.FieldAuthenticityEnabled:
 			values[i] = new(sql.NullBool)
-		case channelmonitor.FieldID, channelmonitor.FieldAccountID, channelmonitor.FieldIntervalSeconds, channelmonitor.FieldJitterSeconds, channelmonitor.FieldCreatedBy, channelmonitor.FieldTemplateID:
+		case channelmonitor.FieldID, channelmonitor.FieldAccountID, channelmonitor.FieldIntervalSeconds, channelmonitor.FieldJitterSeconds, channelmonitor.FieldCreatedBy, channelmonitor.FieldTemplateID, channelmonitor.FieldAuthenticityEveryN:
 			values[i] = new(sql.NullInt64)
 		case channelmonitor.FieldName, channelmonitor.FieldProvider, channelmonitor.FieldCheckMode, channelmonitor.FieldAPIMode, channelmonitor.FieldEndpoint, channelmonitor.FieldAPIKeyEncrypted, channelmonitor.FieldPrimaryModel, channelmonitor.FieldGroupName, channelmonitor.FieldBodyOverrideMode:
 			values[i] = new(sql.NullString)
@@ -280,6 +297,26 @@ func (_m *ChannelMonitor) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field body_override: %w", err)
 				}
 			}
+		case channelmonitor.FieldAuthenticityEnabled:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field authenticity_enabled", values[i])
+			} else if value.Valid {
+				_m.AuthenticityEnabled = value.Bool
+			}
+		case channelmonitor.FieldAuthenticityEveryN:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field authenticity_every_n", values[i])
+			} else if value.Valid {
+				_m.AuthenticityEveryN = int(value.Int64)
+			}
+		case channelmonitor.FieldAuthenticityModels:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field authenticity_models", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.AuthenticityModels); err != nil {
+					return fmt.Errorf("unmarshal field authenticity_models: %w", err)
+				}
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -301,6 +338,11 @@ func (_m *ChannelMonitor) QueryHistory() *ChannelMonitorHistoryQuery {
 // QueryDailyRollups queries the "daily_rollups" edge of the ChannelMonitor entity.
 func (_m *ChannelMonitor) QueryDailyRollups() *ChannelMonitorDailyRollupQuery {
 	return NewChannelMonitorClient(_m.config).QueryDailyRollups(_m)
+}
+
+// QueryAuthenticityChecks queries the "authenticity_checks" edge of the ChannelMonitor entity.
+func (_m *ChannelMonitor) QueryAuthenticityChecks() *ChannelMonitorAuthenticityCheckQuery {
+	return NewChannelMonitorClient(_m.config).QueryAuthenticityChecks(_m)
 }
 
 // QueryRequestTemplate queries the "request_template" edge of the ChannelMonitor entity.
@@ -398,6 +440,15 @@ func (_m *ChannelMonitor) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("body_override=")
 	builder.WriteString(fmt.Sprintf("%v", _m.BodyOverride))
+	builder.WriteString(", ")
+	builder.WriteString("authenticity_enabled=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AuthenticityEnabled))
+	builder.WriteString(", ")
+	builder.WriteString("authenticity_every_n=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AuthenticityEveryN))
+	builder.WriteString(", ")
+	builder.WriteString("authenticity_models=")
+	builder.WriteString(fmt.Sprintf("%v", _m.AuthenticityModels))
 	builder.WriteByte(')')
 	return builder.String()
 }

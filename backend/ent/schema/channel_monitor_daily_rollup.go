@@ -44,6 +44,10 @@ func (ChannelMonitorDailyRollup) Fields() []ent.Field {
 		field.Int("count_latency").Default(0),
 		field.Int64("sum_ping_latency_ms").Default(0),
 		field.Int("count_ping_latency").Default(0),
+		field.Int64("sum_input_tokens").Default(0),
+		field.Int64("sum_output_tokens").Default(0),
+		field.Float("sum_cost").Default(0).
+			SchemaType(map[string]string{dialect.Postgres: "numeric(20,10)"}),
 		field.Time("computed_at").Default(time.Now).UpdateDefault(time.Now),
 	}
 }

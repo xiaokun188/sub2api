@@ -1,0 +1,26 @@
+export default {
+  monitorCapability: {
+    title: 'Capability checks',
+    states: { passed: 'Check passed', failed: 'Possible degradation', unknown: 'Unknown', disabled: 'Checks disabled', stale: 'Check expired' },
+    interval: 'About every {value}',
+    minutes: '{count} min',
+    seconds: '{count} sec',
+    recent: 'Last {count} checks',
+    history: 'Last 20 capability checks, oldest to newest',
+    legend: 'Green: passed · Red: wrong answer · Gray: no valid result',
+    noChecks: 'No checks yet',
+    unbound: 'No available probe source for this channel dimension',
+    screeningOnly: 'Basic screening only; does not establish model identity or task accuracy.',
+    liveTraffic: 'Real requests',
+    health: { healthy: 'Healthy', warning: 'Warning', critical: 'Critical', unknown: 'Insufficient samples' },
+    bindings: {
+      title: 'Capability probe sources',
+      hint: 'Bind each platform / group to an enabled authenticity monitor. Results refer to the monitor’s primary model.',
+      add: 'Add binding', group: 'Channel group', source: 'Probe monitor / primary model',
+      chooseGroup: 'Choose a group', chooseSource: 'Choose a source on this platform',
+      empty: 'Unbound channels show unknown. Results from other channels are never substituted.',
+      savedOnly: 'V2 only reads saved checks and never runs active probes. Old results show as expired. Results are shown to users by default and can be hidden in system settings.',
+      loadFailed: 'Failed to load probe sources',
+    },
+  },
+}

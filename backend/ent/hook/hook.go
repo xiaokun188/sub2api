@@ -141,6 +141,18 @@ func (f ChannelMonitorFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Val
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChannelMonitorMutation", m)
 }
 
+// The ChannelMonitorAuthenticityCheckFunc type is an adapter to allow the use of ordinary
+// function as ChannelMonitorAuthenticityCheck mutator.
+type ChannelMonitorAuthenticityCheckFunc func(context.Context, *ent.ChannelMonitorAuthenticityCheckMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ChannelMonitorAuthenticityCheckFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ChannelMonitorAuthenticityCheckMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ChannelMonitorAuthenticityCheckMutation", m)
+}
+
 // The ChannelMonitorDailyRollupFunc type is an adapter to allow the use of ordinary
 // function as ChannelMonitorDailyRollup mutator.
 type ChannelMonitorDailyRollupFunc func(context.Context, *ent.ChannelMonitorDailyRollupMutation) (ent.Value, error)

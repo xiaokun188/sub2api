@@ -31,6 +31,8 @@ export default {
           hideThroughput: 'Hide throughput rates from users (RPM / TPM)',
           hideThroughputHint:
             'When on, the user Channel Monitor page and user APIs omit RPM and TPM so fleet volume cannot be reverse-estimated from rates × window. Admins still see full metrics. Error rates, latency, and cache rates remain visible.',
+          showAuthenticity: 'Show capability checks to users',
+          showAuthenticityHint: 'Show the capability status area and latest 20 screening checks on V1 and V2 by default. With no records, show unknown or disabled. V2 needs a bound probe source and only reads saved checks; it does not start active probes.',
           showQuota: 'Show channel usage/balance to users',
           showQuotaHint:
             'When on, quota-mode channel monitors expose the linked account usage windows/balance on the user Channel Status page. Disabled by default; admins always see it.',

@@ -16,6 +16,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/batchimageitem"
 	"github.com/Wei-Shaw/sub2api/ent/batchimagejob"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitor"
+	"github.com/Wei-Shaw/sub2api/ent/channelmonitorauthenticitycheck"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitordailyrollup"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorhistory"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorrequesttemplate"
@@ -707,6 +708,65 @@ func init() {
 	channelmonitor.DefaultBodyOverrideMode = channelmonitorDescBodyOverrideMode.Default.(string)
 	// channelmonitor.BodyOverrideModeValidator is a validator for the "body_override_mode" field. It is called by the builders before save.
 	channelmonitor.BodyOverrideModeValidator = channelmonitorDescBodyOverrideMode.Validators[0].(func(string) error)
+	// channelmonitorDescAuthenticityEnabled is the schema descriptor for authenticity_enabled field.
+	channelmonitorDescAuthenticityEnabled := channelmonitorFields[19].Descriptor()
+	// channelmonitor.DefaultAuthenticityEnabled holds the default value on creation for the authenticity_enabled field.
+	channelmonitor.DefaultAuthenticityEnabled = channelmonitorDescAuthenticityEnabled.Default.(bool)
+	// channelmonitorDescAuthenticityEveryN is the schema descriptor for authenticity_every_n field.
+	channelmonitorDescAuthenticityEveryN := channelmonitorFields[20].Descriptor()
+	// channelmonitor.DefaultAuthenticityEveryN holds the default value on creation for the authenticity_every_n field.
+	channelmonitor.DefaultAuthenticityEveryN = channelmonitorDescAuthenticityEveryN.Default.(int)
+	// channelmonitor.AuthenticityEveryNValidator is a validator for the "authenticity_every_n" field. It is called by the builders before save.
+	channelmonitor.AuthenticityEveryNValidator = channelmonitorDescAuthenticityEveryN.Validators[0].(func(int) error)
+	// channelmonitorDescAuthenticityModels is the schema descriptor for authenticity_models field.
+	channelmonitorDescAuthenticityModels := channelmonitorFields[21].Descriptor()
+	// channelmonitor.DefaultAuthenticityModels holds the default value on creation for the authenticity_models field.
+	channelmonitor.DefaultAuthenticityModels = channelmonitorDescAuthenticityModels.Default.([]string)
+	channelmonitorauthenticitycheckMixin := schema.ChannelMonitorAuthenticityCheck{}.Mixin()
+	channelmonitorauthenticitycheckMixinFields0 := channelmonitorauthenticitycheckMixin[0].Fields()
+	_ = channelmonitorauthenticitycheckMixinFields0
+	channelmonitorauthenticitycheckFields := schema.ChannelMonitorAuthenticityCheck{}.Fields()
+	_ = channelmonitorauthenticitycheckFields
+	// channelmonitorauthenticitycheckDescCreatedAt is the schema descriptor for created_at field.
+	channelmonitorauthenticitycheckDescCreatedAt := channelmonitorauthenticitycheckMixinFields0[0].Descriptor()
+	// channelmonitorauthenticitycheck.DefaultCreatedAt holds the default value on creation for the created_at field.
+	channelmonitorauthenticitycheck.DefaultCreatedAt = channelmonitorauthenticitycheckDescCreatedAt.Default.(func() time.Time)
+	// channelmonitorauthenticitycheckDescUpdatedAt is the schema descriptor for updated_at field.
+	channelmonitorauthenticitycheckDescUpdatedAt := channelmonitorauthenticitycheckMixinFields0[1].Descriptor()
+	// channelmonitorauthenticitycheck.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	channelmonitorauthenticitycheck.DefaultUpdatedAt = channelmonitorauthenticitycheckDescUpdatedAt.Default.(func() time.Time)
+	// channelmonitorauthenticitycheck.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	channelmonitorauthenticitycheck.UpdateDefaultUpdatedAt = channelmonitorauthenticitycheckDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// channelmonitorauthenticitycheckDescModel is the schema descriptor for model field.
+	channelmonitorauthenticitycheckDescModel := channelmonitorauthenticitycheckFields[1].Descriptor()
+	// channelmonitorauthenticitycheck.ModelValidator is a validator for the "model" field. It is called by the builders before save.
+	channelmonitorauthenticitycheck.ModelValidator = func() func(string) error {
+		validators := channelmonitorauthenticitycheckDescModel.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(model string) error {
+			for _, fn := range fns {
+				if err := fn(model); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// channelmonitorauthenticitycheckDescScore is the schema descriptor for score field.
+	channelmonitorauthenticitycheckDescScore := channelmonitorauthenticitycheckFields[3].Descriptor()
+	// channelmonitorauthenticitycheck.ScoreValidator is a validator for the "score" field. It is called by the builders before save.
+	channelmonitorauthenticitycheck.ScoreValidator = channelmonitorauthenticitycheckDescScore.Validators[0].(func(int) error)
+	// channelmonitorauthenticitycheckDescCost is the schema descriptor for cost field.
+	channelmonitorauthenticitycheckDescCost := channelmonitorauthenticitycheckFields[6].Descriptor()
+	// channelmonitorauthenticitycheck.DefaultCost holds the default value on creation for the cost field.
+	channelmonitorauthenticitycheck.DefaultCost = channelmonitorauthenticitycheckDescCost.Default.(float64)
+	// channelmonitorauthenticitycheckDescCheckedAt is the schema descriptor for checked_at field.
+	channelmonitorauthenticitycheckDescCheckedAt := channelmonitorauthenticitycheckFields[7].Descriptor()
+	// channelmonitorauthenticitycheck.DefaultCheckedAt holds the default value on creation for the checked_at field.
+	channelmonitorauthenticitycheck.DefaultCheckedAt = channelmonitorauthenticitycheckDescCheckedAt.Default.(func() time.Time)
 	channelmonitordailyrollupFields := schema.ChannelMonitorDailyRollup{}.Fields()
 	_ = channelmonitordailyrollupFields
 	// channelmonitordailyrollupDescModel is the schema descriptor for model field.
@@ -767,8 +827,20 @@ func init() {
 	channelmonitordailyrollupDescCountPingLatency := channelmonitordailyrollupFields[12].Descriptor()
 	// channelmonitordailyrollup.DefaultCountPingLatency holds the default value on creation for the count_ping_latency field.
 	channelmonitordailyrollup.DefaultCountPingLatency = channelmonitordailyrollupDescCountPingLatency.Default.(int)
+	// channelmonitordailyrollupDescSumInputTokens is the schema descriptor for sum_input_tokens field.
+	channelmonitordailyrollupDescSumInputTokens := channelmonitordailyrollupFields[13].Descriptor()
+	// channelmonitordailyrollup.DefaultSumInputTokens holds the default value on creation for the sum_input_tokens field.
+	channelmonitordailyrollup.DefaultSumInputTokens = channelmonitordailyrollupDescSumInputTokens.Default.(int64)
+	// channelmonitordailyrollupDescSumOutputTokens is the schema descriptor for sum_output_tokens field.
+	channelmonitordailyrollupDescSumOutputTokens := channelmonitordailyrollupFields[14].Descriptor()
+	// channelmonitordailyrollup.DefaultSumOutputTokens holds the default value on creation for the sum_output_tokens field.
+	channelmonitordailyrollup.DefaultSumOutputTokens = channelmonitordailyrollupDescSumOutputTokens.Default.(int64)
+	// channelmonitordailyrollupDescSumCost is the schema descriptor for sum_cost field.
+	channelmonitordailyrollupDescSumCost := channelmonitordailyrollupFields[15].Descriptor()
+	// channelmonitordailyrollup.DefaultSumCost holds the default value on creation for the sum_cost field.
+	channelmonitordailyrollup.DefaultSumCost = channelmonitordailyrollupDescSumCost.Default.(float64)
 	// channelmonitordailyrollupDescComputedAt is the schema descriptor for computed_at field.
-	channelmonitordailyrollupDescComputedAt := channelmonitordailyrollupFields[13].Descriptor()
+	channelmonitordailyrollupDescComputedAt := channelmonitordailyrollupFields[16].Descriptor()
 	// channelmonitordailyrollup.DefaultComputedAt holds the default value on creation for the computed_at field.
 	channelmonitordailyrollup.DefaultComputedAt = channelmonitordailyrollupDescComputedAt.Default.(func() time.Time)
 	// channelmonitordailyrollup.UpdateDefaultComputedAt holds the default value on update for the computed_at field.
@@ -799,8 +871,28 @@ func init() {
 	channelmonitorhistory.DefaultMessage = channelmonitorhistoryDescMessage.Default.(string)
 	// channelmonitorhistory.MessageValidator is a validator for the "message" field. It is called by the builders before save.
 	channelmonitorhistory.MessageValidator = channelmonitorhistoryDescMessage.Validators[0].(func(string) error)
+	// channelmonitorhistoryDescInputTokens is the schema descriptor for input_tokens field.
+	channelmonitorhistoryDescInputTokens := channelmonitorhistoryFields[7].Descriptor()
+	// channelmonitorhistory.DefaultInputTokens holds the default value on creation for the input_tokens field.
+	channelmonitorhistory.DefaultInputTokens = channelmonitorhistoryDescInputTokens.Default.(int)
+	// channelmonitorhistoryDescOutputTokens is the schema descriptor for output_tokens field.
+	channelmonitorhistoryDescOutputTokens := channelmonitorhistoryFields[8].Descriptor()
+	// channelmonitorhistory.DefaultOutputTokens holds the default value on creation for the output_tokens field.
+	channelmonitorhistory.DefaultOutputTokens = channelmonitorhistoryDescOutputTokens.Default.(int)
+	// channelmonitorhistoryDescCacheCreationTokens is the schema descriptor for cache_creation_tokens field.
+	channelmonitorhistoryDescCacheCreationTokens := channelmonitorhistoryFields[9].Descriptor()
+	// channelmonitorhistory.DefaultCacheCreationTokens holds the default value on creation for the cache_creation_tokens field.
+	channelmonitorhistory.DefaultCacheCreationTokens = channelmonitorhistoryDescCacheCreationTokens.Default.(int)
+	// channelmonitorhistoryDescCacheReadTokens is the schema descriptor for cache_read_tokens field.
+	channelmonitorhistoryDescCacheReadTokens := channelmonitorhistoryFields[10].Descriptor()
+	// channelmonitorhistory.DefaultCacheReadTokens holds the default value on creation for the cache_read_tokens field.
+	channelmonitorhistory.DefaultCacheReadTokens = channelmonitorhistoryDescCacheReadTokens.Default.(int)
+	// channelmonitorhistoryDescCost is the schema descriptor for cost field.
+	channelmonitorhistoryDescCost := channelmonitorhistoryFields[11].Descriptor()
+	// channelmonitorhistory.DefaultCost holds the default value on creation for the cost field.
+	channelmonitorhistory.DefaultCost = channelmonitorhistoryDescCost.Default.(float64)
 	// channelmonitorhistoryDescCheckedAt is the schema descriptor for checked_at field.
-	channelmonitorhistoryDescCheckedAt := channelmonitorhistoryFields[7].Descriptor()
+	channelmonitorhistoryDescCheckedAt := channelmonitorhistoryFields[12].Descriptor()
 	// channelmonitorhistory.DefaultCheckedAt holds the default value on creation for the checked_at field.
 	channelmonitorhistory.DefaultCheckedAt = channelmonitorhistoryDescCheckedAt.Default.(func() time.Time)
 	channelmonitorrequesttemplateMixin := schema.ChannelMonitorRequestTemplate{}.Mixin()

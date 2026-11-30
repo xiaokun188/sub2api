@@ -90,6 +90,76 @@ func (_c *ChannelMonitorHistoryCreate) SetQuota(v *domain.MonitorQuotaSnapshot) 
 	return _c
 }
 
+// SetInputTokens sets the "input_tokens" field.
+func (_c *ChannelMonitorHistoryCreate) SetInputTokens(v int) *ChannelMonitorHistoryCreate {
+	_c.mutation.SetInputTokens(v)
+	return _c
+}
+
+// SetNillableInputTokens sets the "input_tokens" field if the given value is not nil.
+func (_c *ChannelMonitorHistoryCreate) SetNillableInputTokens(v *int) *ChannelMonitorHistoryCreate {
+	if v != nil {
+		_c.SetInputTokens(*v)
+	}
+	return _c
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (_c *ChannelMonitorHistoryCreate) SetOutputTokens(v int) *ChannelMonitorHistoryCreate {
+	_c.mutation.SetOutputTokens(v)
+	return _c
+}
+
+// SetNillableOutputTokens sets the "output_tokens" field if the given value is not nil.
+func (_c *ChannelMonitorHistoryCreate) SetNillableOutputTokens(v *int) *ChannelMonitorHistoryCreate {
+	if v != nil {
+		_c.SetOutputTokens(*v)
+	}
+	return _c
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (_c *ChannelMonitorHistoryCreate) SetCacheCreationTokens(v int) *ChannelMonitorHistoryCreate {
+	_c.mutation.SetCacheCreationTokens(v)
+	return _c
+}
+
+// SetNillableCacheCreationTokens sets the "cache_creation_tokens" field if the given value is not nil.
+func (_c *ChannelMonitorHistoryCreate) SetNillableCacheCreationTokens(v *int) *ChannelMonitorHistoryCreate {
+	if v != nil {
+		_c.SetCacheCreationTokens(*v)
+	}
+	return _c
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (_c *ChannelMonitorHistoryCreate) SetCacheReadTokens(v int) *ChannelMonitorHistoryCreate {
+	_c.mutation.SetCacheReadTokens(v)
+	return _c
+}
+
+// SetNillableCacheReadTokens sets the "cache_read_tokens" field if the given value is not nil.
+func (_c *ChannelMonitorHistoryCreate) SetNillableCacheReadTokens(v *int) *ChannelMonitorHistoryCreate {
+	if v != nil {
+		_c.SetCacheReadTokens(*v)
+	}
+	return _c
+}
+
+// SetCost sets the "cost" field.
+func (_c *ChannelMonitorHistoryCreate) SetCost(v float64) *ChannelMonitorHistoryCreate {
+	_c.mutation.SetCost(v)
+	return _c
+}
+
+// SetNillableCost sets the "cost" field if the given value is not nil.
+func (_c *ChannelMonitorHistoryCreate) SetNillableCost(v *float64) *ChannelMonitorHistoryCreate {
+	if v != nil {
+		_c.SetCost(*v)
+	}
+	return _c
+}
+
 // SetCheckedAt sets the "checked_at" field.
 func (_c *ChannelMonitorHistoryCreate) SetCheckedAt(v time.Time) *ChannelMonitorHistoryCreate {
 	_c.mutation.SetCheckedAt(v)
@@ -148,6 +218,26 @@ func (_c *ChannelMonitorHistoryCreate) defaults() {
 		v := channelmonitorhistory.DefaultMessage
 		_c.mutation.SetMessage(v)
 	}
+	if _, ok := _c.mutation.InputTokens(); !ok {
+		v := channelmonitorhistory.DefaultInputTokens
+		_c.mutation.SetInputTokens(v)
+	}
+	if _, ok := _c.mutation.OutputTokens(); !ok {
+		v := channelmonitorhistory.DefaultOutputTokens
+		_c.mutation.SetOutputTokens(v)
+	}
+	if _, ok := _c.mutation.CacheCreationTokens(); !ok {
+		v := channelmonitorhistory.DefaultCacheCreationTokens
+		_c.mutation.SetCacheCreationTokens(v)
+	}
+	if _, ok := _c.mutation.CacheReadTokens(); !ok {
+		v := channelmonitorhistory.DefaultCacheReadTokens
+		_c.mutation.SetCacheReadTokens(v)
+	}
+	if _, ok := _c.mutation.Cost(); !ok {
+		v := channelmonitorhistory.DefaultCost
+		_c.mutation.SetCost(v)
+	}
 	if _, ok := _c.mutation.CheckedAt(); !ok {
 		v := channelmonitorhistory.DefaultCheckedAt()
 		_c.mutation.SetCheckedAt(v)
@@ -179,6 +269,21 @@ func (_c *ChannelMonitorHistoryCreate) check() error {
 		if err := channelmonitorhistory.MessageValidator(v); err != nil {
 			return &ValidationError{Name: "message", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitorHistory.message": %w`, err)}
 		}
+	}
+	if _, ok := _c.mutation.InputTokens(); !ok {
+		return &ValidationError{Name: "input_tokens", err: errors.New(`ent: missing required field "ChannelMonitorHistory.input_tokens"`)}
+	}
+	if _, ok := _c.mutation.OutputTokens(); !ok {
+		return &ValidationError{Name: "output_tokens", err: errors.New(`ent: missing required field "ChannelMonitorHistory.output_tokens"`)}
+	}
+	if _, ok := _c.mutation.CacheCreationTokens(); !ok {
+		return &ValidationError{Name: "cache_creation_tokens", err: errors.New(`ent: missing required field "ChannelMonitorHistory.cache_creation_tokens"`)}
+	}
+	if _, ok := _c.mutation.CacheReadTokens(); !ok {
+		return &ValidationError{Name: "cache_read_tokens", err: errors.New(`ent: missing required field "ChannelMonitorHistory.cache_read_tokens"`)}
+	}
+	if _, ok := _c.mutation.Cost(); !ok {
+		return &ValidationError{Name: "cost", err: errors.New(`ent: missing required field "ChannelMonitorHistory.cost"`)}
 	}
 	if _, ok := _c.mutation.CheckedAt(); !ok {
 		return &ValidationError{Name: "checked_at", err: errors.New(`ent: missing required field "ChannelMonitorHistory.checked_at"`)}
@@ -236,6 +341,26 @@ func (_c *ChannelMonitorHistoryCreate) createSpec() (*ChannelMonitorHistory, *sq
 	if value, ok := _c.mutation.Quota(); ok {
 		_spec.SetField(channelmonitorhistory.FieldQuota, field.TypeJSON, value)
 		_node.Quota = value
+	}
+	if value, ok := _c.mutation.InputTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldInputTokens, field.TypeInt, value)
+		_node.InputTokens = value
+	}
+	if value, ok := _c.mutation.OutputTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldOutputTokens, field.TypeInt, value)
+		_node.OutputTokens = value
+	}
+	if value, ok := _c.mutation.CacheCreationTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldCacheCreationTokens, field.TypeInt, value)
+		_node.CacheCreationTokens = value
+	}
+	if value, ok := _c.mutation.CacheReadTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldCacheReadTokens, field.TypeInt, value)
+		_node.CacheReadTokens = value
+	}
+	if value, ok := _c.mutation.Cost(); ok {
+		_spec.SetField(channelmonitorhistory.FieldCost, field.TypeFloat64, value)
+		_node.Cost = value
 	}
 	if value, ok := _c.mutation.CheckedAt(); ok {
 		_spec.SetField(channelmonitorhistory.FieldCheckedAt, field.TypeTime, value)
@@ -430,6 +555,96 @@ func (u *ChannelMonitorHistoryUpsert) ClearQuota() *ChannelMonitorHistoryUpsert 
 	return u
 }
 
+// SetInputTokens sets the "input_tokens" field.
+func (u *ChannelMonitorHistoryUpsert) SetInputTokens(v int) *ChannelMonitorHistoryUpsert {
+	u.Set(channelmonitorhistory.FieldInputTokens, v)
+	return u
+}
+
+// UpdateInputTokens sets the "input_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsert) UpdateInputTokens() *ChannelMonitorHistoryUpsert {
+	u.SetExcluded(channelmonitorhistory.FieldInputTokens)
+	return u
+}
+
+// AddInputTokens adds v to the "input_tokens" field.
+func (u *ChannelMonitorHistoryUpsert) AddInputTokens(v int) *ChannelMonitorHistoryUpsert {
+	u.Add(channelmonitorhistory.FieldInputTokens, v)
+	return u
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (u *ChannelMonitorHistoryUpsert) SetOutputTokens(v int) *ChannelMonitorHistoryUpsert {
+	u.Set(channelmonitorhistory.FieldOutputTokens, v)
+	return u
+}
+
+// UpdateOutputTokens sets the "output_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsert) UpdateOutputTokens() *ChannelMonitorHistoryUpsert {
+	u.SetExcluded(channelmonitorhistory.FieldOutputTokens)
+	return u
+}
+
+// AddOutputTokens adds v to the "output_tokens" field.
+func (u *ChannelMonitorHistoryUpsert) AddOutputTokens(v int) *ChannelMonitorHistoryUpsert {
+	u.Add(channelmonitorhistory.FieldOutputTokens, v)
+	return u
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (u *ChannelMonitorHistoryUpsert) SetCacheCreationTokens(v int) *ChannelMonitorHistoryUpsert {
+	u.Set(channelmonitorhistory.FieldCacheCreationTokens, v)
+	return u
+}
+
+// UpdateCacheCreationTokens sets the "cache_creation_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsert) UpdateCacheCreationTokens() *ChannelMonitorHistoryUpsert {
+	u.SetExcluded(channelmonitorhistory.FieldCacheCreationTokens)
+	return u
+}
+
+// AddCacheCreationTokens adds v to the "cache_creation_tokens" field.
+func (u *ChannelMonitorHistoryUpsert) AddCacheCreationTokens(v int) *ChannelMonitorHistoryUpsert {
+	u.Add(channelmonitorhistory.FieldCacheCreationTokens, v)
+	return u
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (u *ChannelMonitorHistoryUpsert) SetCacheReadTokens(v int) *ChannelMonitorHistoryUpsert {
+	u.Set(channelmonitorhistory.FieldCacheReadTokens, v)
+	return u
+}
+
+// UpdateCacheReadTokens sets the "cache_read_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsert) UpdateCacheReadTokens() *ChannelMonitorHistoryUpsert {
+	u.SetExcluded(channelmonitorhistory.FieldCacheReadTokens)
+	return u
+}
+
+// AddCacheReadTokens adds v to the "cache_read_tokens" field.
+func (u *ChannelMonitorHistoryUpsert) AddCacheReadTokens(v int) *ChannelMonitorHistoryUpsert {
+	u.Add(channelmonitorhistory.FieldCacheReadTokens, v)
+	return u
+}
+
+// SetCost sets the "cost" field.
+func (u *ChannelMonitorHistoryUpsert) SetCost(v float64) *ChannelMonitorHistoryUpsert {
+	u.Set(channelmonitorhistory.FieldCost, v)
+	return u
+}
+
+// UpdateCost sets the "cost" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsert) UpdateCost() *ChannelMonitorHistoryUpsert {
+	u.SetExcluded(channelmonitorhistory.FieldCost)
+	return u
+}
+
+// AddCost adds v to the "cost" field.
+func (u *ChannelMonitorHistoryUpsert) AddCost(v float64) *ChannelMonitorHistoryUpsert {
+	u.Add(channelmonitorhistory.FieldCost, v)
+	return u
+}
+
 // SetCheckedAt sets the "checked_at" field.
 func (u *ChannelMonitorHistoryUpsert) SetCheckedAt(v time.Time) *ChannelMonitorHistoryUpsert {
 	u.Set(channelmonitorhistory.FieldCheckedAt, v)
@@ -619,6 +834,111 @@ func (u *ChannelMonitorHistoryUpsertOne) UpdateQuota() *ChannelMonitorHistoryUps
 func (u *ChannelMonitorHistoryUpsertOne) ClearQuota() *ChannelMonitorHistoryUpsertOne {
 	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
 		s.ClearQuota()
+	})
+}
+
+// SetInputTokens sets the "input_tokens" field.
+func (u *ChannelMonitorHistoryUpsertOne) SetInputTokens(v int) *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.SetInputTokens(v)
+	})
+}
+
+// AddInputTokens adds v to the "input_tokens" field.
+func (u *ChannelMonitorHistoryUpsertOne) AddInputTokens(v int) *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.AddInputTokens(v)
+	})
+}
+
+// UpdateInputTokens sets the "input_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsertOne) UpdateInputTokens() *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.UpdateInputTokens()
+	})
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (u *ChannelMonitorHistoryUpsertOne) SetOutputTokens(v int) *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.SetOutputTokens(v)
+	})
+}
+
+// AddOutputTokens adds v to the "output_tokens" field.
+func (u *ChannelMonitorHistoryUpsertOne) AddOutputTokens(v int) *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.AddOutputTokens(v)
+	})
+}
+
+// UpdateOutputTokens sets the "output_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsertOne) UpdateOutputTokens() *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.UpdateOutputTokens()
+	})
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (u *ChannelMonitorHistoryUpsertOne) SetCacheCreationTokens(v int) *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.SetCacheCreationTokens(v)
+	})
+}
+
+// AddCacheCreationTokens adds v to the "cache_creation_tokens" field.
+func (u *ChannelMonitorHistoryUpsertOne) AddCacheCreationTokens(v int) *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.AddCacheCreationTokens(v)
+	})
+}
+
+// UpdateCacheCreationTokens sets the "cache_creation_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsertOne) UpdateCacheCreationTokens() *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.UpdateCacheCreationTokens()
+	})
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (u *ChannelMonitorHistoryUpsertOne) SetCacheReadTokens(v int) *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.SetCacheReadTokens(v)
+	})
+}
+
+// AddCacheReadTokens adds v to the "cache_read_tokens" field.
+func (u *ChannelMonitorHistoryUpsertOne) AddCacheReadTokens(v int) *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.AddCacheReadTokens(v)
+	})
+}
+
+// UpdateCacheReadTokens sets the "cache_read_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsertOne) UpdateCacheReadTokens() *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.UpdateCacheReadTokens()
+	})
+}
+
+// SetCost sets the "cost" field.
+func (u *ChannelMonitorHistoryUpsertOne) SetCost(v float64) *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.SetCost(v)
+	})
+}
+
+// AddCost adds v to the "cost" field.
+func (u *ChannelMonitorHistoryUpsertOne) AddCost(v float64) *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.AddCost(v)
+	})
+}
+
+// UpdateCost sets the "cost" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsertOne) UpdateCost() *ChannelMonitorHistoryUpsertOne {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.UpdateCost()
 	})
 }
 
@@ -977,6 +1297,111 @@ func (u *ChannelMonitorHistoryUpsertBulk) UpdateQuota() *ChannelMonitorHistoryUp
 func (u *ChannelMonitorHistoryUpsertBulk) ClearQuota() *ChannelMonitorHistoryUpsertBulk {
 	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
 		s.ClearQuota()
+	})
+}
+
+// SetInputTokens sets the "input_tokens" field.
+func (u *ChannelMonitorHistoryUpsertBulk) SetInputTokens(v int) *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.SetInputTokens(v)
+	})
+}
+
+// AddInputTokens adds v to the "input_tokens" field.
+func (u *ChannelMonitorHistoryUpsertBulk) AddInputTokens(v int) *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.AddInputTokens(v)
+	})
+}
+
+// UpdateInputTokens sets the "input_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsertBulk) UpdateInputTokens() *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.UpdateInputTokens()
+	})
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (u *ChannelMonitorHistoryUpsertBulk) SetOutputTokens(v int) *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.SetOutputTokens(v)
+	})
+}
+
+// AddOutputTokens adds v to the "output_tokens" field.
+func (u *ChannelMonitorHistoryUpsertBulk) AddOutputTokens(v int) *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.AddOutputTokens(v)
+	})
+}
+
+// UpdateOutputTokens sets the "output_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsertBulk) UpdateOutputTokens() *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.UpdateOutputTokens()
+	})
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (u *ChannelMonitorHistoryUpsertBulk) SetCacheCreationTokens(v int) *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.SetCacheCreationTokens(v)
+	})
+}
+
+// AddCacheCreationTokens adds v to the "cache_creation_tokens" field.
+func (u *ChannelMonitorHistoryUpsertBulk) AddCacheCreationTokens(v int) *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.AddCacheCreationTokens(v)
+	})
+}
+
+// UpdateCacheCreationTokens sets the "cache_creation_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsertBulk) UpdateCacheCreationTokens() *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.UpdateCacheCreationTokens()
+	})
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (u *ChannelMonitorHistoryUpsertBulk) SetCacheReadTokens(v int) *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.SetCacheReadTokens(v)
+	})
+}
+
+// AddCacheReadTokens adds v to the "cache_read_tokens" field.
+func (u *ChannelMonitorHistoryUpsertBulk) AddCacheReadTokens(v int) *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.AddCacheReadTokens(v)
+	})
+}
+
+// UpdateCacheReadTokens sets the "cache_read_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsertBulk) UpdateCacheReadTokens() *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.UpdateCacheReadTokens()
+	})
+}
+
+// SetCost sets the "cost" field.
+func (u *ChannelMonitorHistoryUpsertBulk) SetCost(v float64) *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.SetCost(v)
+	})
+}
+
+// AddCost adds v to the "cost" field.
+func (u *ChannelMonitorHistoryUpsertBulk) AddCost(v float64) *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.AddCost(v)
+	})
+}
+
+// UpdateCost sets the "cost" field to the value that was provided on create.
+func (u *ChannelMonitorHistoryUpsertBulk) UpdateCost() *ChannelMonitorHistoryUpsertBulk {
+	return u.Update(func(s *ChannelMonitorHistoryUpsert) {
+		s.UpdateCost()
 	})
 }
 

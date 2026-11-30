@@ -19,6 +19,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/batchimageitem"
 	"github.com/Wei-Shaw/sub2api/ent/batchimagejob"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitor"
+	"github.com/Wei-Shaw/sub2api/ent/channelmonitorauthenticitycheck"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitordailyrollup"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorhistory"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorrequesttemplate"
@@ -401,6 +402,33 @@ func (f TraverseChannelMonitor) Traverse(ctx context.Context, q ent.Query) error
 		return f(ctx, q)
 	}
 	return fmt.Errorf("unexpected query type %T. expect *ent.ChannelMonitorQuery", q)
+}
+
+// The ChannelMonitorAuthenticityCheckFunc type is an adapter to allow the use of ordinary function as a Querier.
+type ChannelMonitorAuthenticityCheckFunc func(context.Context, *ent.ChannelMonitorAuthenticityCheckQuery) (ent.Value, error)
+
+// Query calls f(ctx, q).
+func (f ChannelMonitorAuthenticityCheckFunc) Query(ctx context.Context, q ent.Query) (ent.Value, error) {
+	if q, ok := q.(*ent.ChannelMonitorAuthenticityCheckQuery); ok {
+		return f(ctx, q)
+	}
+	return nil, fmt.Errorf("unexpected query type %T. expect *ent.ChannelMonitorAuthenticityCheckQuery", q)
+}
+
+// The TraverseChannelMonitorAuthenticityCheck type is an adapter to allow the use of ordinary function as Traverser.
+type TraverseChannelMonitorAuthenticityCheck func(context.Context, *ent.ChannelMonitorAuthenticityCheckQuery) error
+
+// Intercept is a dummy implementation of Intercept that returns the next Querier in the pipeline.
+func (f TraverseChannelMonitorAuthenticityCheck) Intercept(next ent.Querier) ent.Querier {
+	return next
+}
+
+// Traverse calls f(ctx, q).
+func (f TraverseChannelMonitorAuthenticityCheck) Traverse(ctx context.Context, q ent.Query) error {
+	if q, ok := q.(*ent.ChannelMonitorAuthenticityCheckQuery); ok {
+		return f(ctx, q)
+	}
+	return fmt.Errorf("unexpected query type %T. expect *ent.ChannelMonitorAuthenticityCheckQuery", q)
 }
 
 // The ChannelMonitorDailyRollupFunc type is an adapter to allow the use of ordinary function as a Querier.
@@ -1184,6 +1212,8 @@ func NewQuery(q ent.Query) (Query, error) {
 		return &query[*ent.BatchImageJobQuery, predicate.BatchImageJob, batchimagejob.OrderOption]{typ: ent.TypeBatchImageJob, tq: q}, nil
 	case *ent.ChannelMonitorQuery:
 		return &query[*ent.ChannelMonitorQuery, predicate.ChannelMonitor, channelmonitor.OrderOption]{typ: ent.TypeChannelMonitor, tq: q}, nil
+	case *ent.ChannelMonitorAuthenticityCheckQuery:
+		return &query[*ent.ChannelMonitorAuthenticityCheckQuery, predicate.ChannelMonitorAuthenticityCheck, channelmonitorauthenticitycheck.OrderOption]{typ: ent.TypeChannelMonitorAuthenticityCheck, tq: q}, nil
 	case *ent.ChannelMonitorDailyRollupQuery:
 		return &query[*ent.ChannelMonitorDailyRollupQuery, predicate.ChannelMonitorDailyRollup, channelmonitordailyrollup.OrderOption]{typ: ent.TypeChannelMonitorDailyRollup, tq: q}, nil
 	case *ent.ChannelMonitorHistoryQuery:

@@ -17,7 +17,7 @@
       <button
         type="button"
         class="btn btn-primary"
-        :disabled="saving || !dirty"
+        :disabled="saving || !dirty || !bindingsValid"
         @click="save"
       >
         <Icon name="check" size="sm" />
@@ -176,6 +176,39 @@
       </div>
 
       <div class="card overflow-hidden !rounded-3xl !border-0 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700">
+        <div class="card-header flex items-center justify-between gap-3 !py-3">
+          <div>
+            <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('monitorCapability.bindings.title') }}</h3>
+            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t('monitorCapability.bindings.hint') }}</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm shrink-0" :disabled="(draft.authenticity_bindings?.length || 0) >= 100" @click="addBinding">{{ t('monitorCapability.bindings.add') }}</button>
+        </div>
+        <div class="space-y-3 px-5 py-4">
+          <div v-for="(binding, index) in draft.authenticity_bindings" :key="index" class="grid items-end gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <label class="min-w-0">
+              <span class="input-label">{{ t('monitorCapability.bindings.group') }}</span>
+              <select class="input w-full" :value="binding.group_id" @change="setBindingGroup(index, Number(($event.target as HTMLSelectElement).value))">
+                <option value="0" disabled>{{ t('monitorCapability.bindings.chooseGroup') }}</option>
+                <option v-if="binding.group_id && !groups.some(group => group.id === binding.group_id)" :value="binding.group_id">#{{ binding.group_id }}</option>
+                <option v-for="group in groups" :key="group.id" :value="group.id">{{ platformLabel(group.platform) }} · {{ group.name }}</option>
+              </select>
+            </label>
+            <label class="min-w-0">
+              <span class="input-label">{{ t('monitorCapability.bindings.source') }}</span>
+              <select v-model.number="binding.monitor_id" class="input w-full">
+                <option value="0" disabled>{{ t('monitorCapability.bindings.chooseSource') }}</option>
+                <option v-if="binding.monitor_id && !bindingSources(binding.platform).some(source => source.id === binding.monitor_id)" :value="binding.monitor_id">#{{ binding.monitor_id }} · {{ t('monitorCapability.states.disabled') }}</option>
+                <option v-for="source in bindingSources(binding.platform)" :key="source.id" :value="source.id">{{ source.name }} · {{ source.primary_model }}</option>
+              </select>
+            </label>
+            <button type="button" class="btn btn-ghost btn-sm" @click="draft.authenticity_bindings?.splice(index, 1)">{{ t('common.remove') }}</button>
+          </div>
+          <p v-if="!draft.authenticity_bindings?.length" class="text-xs text-gray-400">{{ t('monitorCapability.bindings.empty') }}</p>
+          <p class="text-xs text-gray-500 dark:text-gray-400">{{ t('monitorCapability.bindings.savedOnly') }}</p>
+        </div>
+      </div>
+
+      <div class="card overflow-hidden !rounded-3xl !border-0 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700">
         <div class="card-header !py-3">
           <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ t('channelMonitorV2.settings.errorsTitle') }}</h3>
           <p class="mt-0.5 text-xs text-gray-500 dark:text-dark-400">
@@ -296,6 +329,7 @@ import {
 } from '@/api/channelMonitorV2'
 import { adminAPI } from '@/api/admin'
 import type { AdminGroup } from '@/types'
+import type { ChannelMonitor } from '@/api/admin/channelMonitor'
 
 const { t, te } = useI18n()
 const appStore = useAppStore()
@@ -304,6 +338,43 @@ const saving = ref(false)
 const draft = ref<MonitorConfig | null>(null)
 const original = ref('')
 const groups = ref<AdminGroup[]>([])
+const monitors = ref<ChannelMonitor[]>([])
+const bindingsValid = computed(() => {
+  const keys = new Set<string>()
+  return (draft.value?.authenticity_bindings || []).every(binding => {
+    const key = `${binding.platform}:${binding.group_id}`
+    if (!binding.platform || binding.group_id <= 0 || binding.monitor_id <= 0 || keys.has(key)) return false
+    keys.add(key)
+    return true
+  })
+})
+
+function bindingSources(platform: string) {
+  return monitors.value.filter(monitor => monitor.provider === platform && monitor.authenticity_enabled && monitor.check_mode !== 'quota'
+    && (!monitor.authenticity_models?.length || monitor.authenticity_models.includes(monitor.primary_model)))
+}
+function addBinding() {
+  if (!draft.value) return
+  draft.value.authenticity_bindings ||= []
+  draft.value.authenticity_bindings.push({ platform: '', group_id: 0, monitor_id: 0 })
+}
+function setBindingGroup(index: number, id: number) {
+  const binding = draft.value?.authenticity_bindings?.[index]
+  if (!binding) return
+  binding.group_id = id
+  binding.platform = groups.value.find(group => group.id === id)?.platform || ''
+  binding.monitor_id = 0
+}
+async function loadMonitorSources() {
+  const all: ChannelMonitor[] = []
+  let page = 1
+  while (true) {
+    const result = await adminAPI.channelMonitor.list({ enabled: true, page, page_size: 100 })
+    all.push(...result.items)
+    if (all.length >= result.total || !result.items.length) return all
+    page++
+  }
+}
 const selectedPlatform = ref('')
 const availablePlatforms = computed(() =>
   CONCRETE_PLATFORM_OPTIONS.filter(
@@ -432,6 +503,7 @@ function normalizeConfig(value: MonitorConfig): MonitorConfig {
   const ignored = value.ignored_error_categories
   return {
     ...value,
+    authenticity_bindings: value.authenticity_bindings || [],
     health_thresholds: { ...defaultThresholds, ...(value.health_thresholds || {}) },
     // Preserve explicit empty arrays from the server (operator cleared all).
     ignored_error_categories: [
@@ -448,6 +520,11 @@ async function load() {
     draft.value = structuredClone(normalized)
     groups.value = groupRows
     original.value = JSON.stringify(normalized)
+    try {
+      monitors.value = await loadMonitorSources()
+    } catch (error) {
+      appStore.showError(extractApiErrorMessage(error, t('monitorCapability.bindings.loadFailed')))
+    }
   } catch (error) {
     appStore.showError(extractApiErrorMessage(error, t('channelMonitorV2.settings.loadFailed')))
   } finally {

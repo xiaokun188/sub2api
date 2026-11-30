@@ -340,6 +340,7 @@ type UpdateSettingsRequest struct {
 	ChannelMonitorDefaultIntervalSeconds *int    `json:"channel_monitor_default_interval_seconds"`
 	ChannelMonitorHideThroughput         *bool   `json:"channel_monitor_hide_throughput"`
 	ChannelMonitorShowQuota              *bool   `json:"channel_monitor_show_quota"`
+	ChannelMonitorShowAuthenticity       *bool   `json:"channel_monitor_show_authenticity"`
 	ChannelMonitorHideUserRanking        *bool   `json:"channel_monitor_hide_user_ranking"`
 
 	// Grok model mapping policy
@@ -1948,6 +1949,12 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 			}
 			return previousSettings.ChannelMonitorShowQuota
 		}(),
+		ChannelMonitorShowAuthenticity: func() bool {
+			if req.ChannelMonitorShowAuthenticity != nil {
+				return *req.ChannelMonitorShowAuthenticity
+			}
+			return previousSettings.ChannelMonitorShowAuthenticity
+		}(),
 		ChannelMonitorHideUserRanking: func() bool {
 			if req.ChannelMonitorHideUserRanking != nil {
 				return *req.ChannelMonitorHideUserRanking
@@ -2435,6 +2442,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		ChannelMonitorDefaultIntervalSeconds: updatedSettings.ChannelMonitorDefaultIntervalSeconds,
 		ChannelMonitorHideThroughput:         updatedSettings.ChannelMonitorHideThroughput,
 		ChannelMonitorShowQuota:              updatedSettings.ChannelMonitorShowQuota,
+		ChannelMonitorShowAuthenticity:       updatedSettings.ChannelMonitorShowAuthenticity,
 		ChannelMonitorHideUserRanking:        updatedSettings.ChannelMonitorHideUserRanking,
 
 		GrokDefaultTextModel:           updatedSettings.GrokDefaultTextModel,

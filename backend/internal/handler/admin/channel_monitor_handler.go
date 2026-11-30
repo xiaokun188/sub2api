@@ -39,21 +39,24 @@ func NewChannelMonitorHandler(monitorService *service.ChannelMonitorService) *Ch
 // --- Request / Response ---
 
 type channelMonitorCreateRequest struct {
-	Name             string            `json:"name" binding:"required,max=100"`
-	Provider         string            `json:"provider" binding:"required,oneof=openai anthropic gemini grok antigravity kimi zhipu deepseek minimax opencode_go"`
-	APIMode          string            `json:"api_mode" binding:"omitempty,oneof=chat_completions responses"`
-	Endpoint         string            `json:"endpoint" binding:"omitempty,max=500"`
-	APIKey           string            `json:"api_key" binding:"omitempty,max=2000"`
-	PrimaryModel     string            `json:"primary_model" binding:"max=200"`
-	ExtraModels      []string          `json:"extra_models"`
-	GroupName        string            `json:"group_name" binding:"max=100"`
-	Enabled          *bool             `json:"enabled"`
-	IntervalSeconds  int               `json:"interval_seconds" binding:"required,min=15,max=3600"`
-	JitterSeconds    int               `json:"jitter_seconds" binding:"omitempty,min=0,max=3585"`
-	TemplateID       *int64            `json:"template_id"`
-	ExtraHeaders     map[string]string `json:"extra_headers"`
-	BodyOverrideMode string            `json:"body_override_mode" binding:"omitempty,oneof=off merge replace"`
-	BodyOverride     map[string]any    `json:"body_override"`
+	Name                string            `json:"name" binding:"required,max=100"`
+	Provider            string            `json:"provider" binding:"required,oneof=openai anthropic gemini grok antigravity kimi zhipu deepseek minimax opencode_go"`
+	APIMode             string            `json:"api_mode" binding:"omitempty,oneof=chat_completions responses"`
+	Endpoint            string            `json:"endpoint" binding:"omitempty,max=500"`
+	APIKey              string            `json:"api_key" binding:"omitempty,max=2000"`
+	PrimaryModel        string            `json:"primary_model" binding:"max=200"`
+	ExtraModels         []string          `json:"extra_models"`
+	GroupName           string            `json:"group_name" binding:"max=100"`
+	Enabled             *bool             `json:"enabled"`
+	IntervalSeconds     int               `json:"interval_seconds" binding:"required,min=15,max=3600"`
+	JitterSeconds       int               `json:"jitter_seconds" binding:"omitempty,min=0,max=3585"`
+	TemplateID          *int64            `json:"template_id"`
+	ExtraHeaders        map[string]string `json:"extra_headers"`
+	BodyOverrideMode    string            `json:"body_override_mode" binding:"omitempty,oneof=off merge replace"`
+	BodyOverride        map[string]any    `json:"body_override"`
+	AuthenticityEnabled bool              `json:"authenticity_enabled"`
+	AuthenticityEveryN  int               `json:"authenticity_every_n"`
+	AuthenticityModels  []string          `json:"authenticity_models"`
 
 	// CheckMode: probe（默认）/ quota / quota_probe。quota 模式 endpoint/api_key
 	// 可空（条件必填校验在 service 层按模式分支）。
@@ -63,22 +66,25 @@ type channelMonitorCreateRequest struct {
 }
 
 type channelMonitorUpdateRequest struct {
-	Name             *string            `json:"name" binding:"omitempty,max=100"`
-	Provider         *string            `json:"provider" binding:"omitempty,oneof=openai anthropic gemini grok antigravity kimi zhipu deepseek minimax opencode_go"`
-	APIMode          *string            `json:"api_mode" binding:"omitempty,oneof=chat_completions responses"`
-	Endpoint         *string            `json:"endpoint" binding:"omitempty,max=500"`
-	APIKey           *string            `json:"api_key" binding:"omitempty,max=2000"`
-	PrimaryModel     *string            `json:"primary_model" binding:"omitempty,max=200"`
-	ExtraModels      *[]string          `json:"extra_models"`
-	GroupName        *string            `json:"group_name" binding:"omitempty,max=100"`
-	Enabled          *bool              `json:"enabled"`
-	IntervalSeconds  *int               `json:"interval_seconds" binding:"omitempty,min=15,max=3600"`
-	JitterSeconds    *int               `json:"jitter_seconds" binding:"omitempty,min=0,max=3585"`
-	TemplateID       *int64             `json:"template_id"`
-	ClearTemplate    bool               `json:"clear_template"` // true 时把 template_id 置空，忽略 TemplateID
-	ExtraHeaders     *map[string]string `json:"extra_headers"`
-	BodyOverrideMode *string            `json:"body_override_mode" binding:"omitempty,oneof=off merge replace"`
-	BodyOverride     *map[string]any    `json:"body_override"`
+	Name                *string            `json:"name" binding:"omitempty,max=100"`
+	Provider            *string            `json:"provider" binding:"omitempty,oneof=openai anthropic gemini grok antigravity kimi zhipu deepseek minimax opencode_go"`
+	APIMode             *string            `json:"api_mode" binding:"omitempty,oneof=chat_completions responses"`
+	Endpoint            *string            `json:"endpoint" binding:"omitempty,max=500"`
+	APIKey              *string            `json:"api_key" binding:"omitempty,max=2000"`
+	PrimaryModel        *string            `json:"primary_model" binding:"omitempty,max=200"`
+	ExtraModels         *[]string          `json:"extra_models"`
+	GroupName           *string            `json:"group_name" binding:"omitempty,max=100"`
+	Enabled             *bool              `json:"enabled"`
+	IntervalSeconds     *int               `json:"interval_seconds" binding:"omitempty,min=15,max=3600"`
+	JitterSeconds       *int               `json:"jitter_seconds" binding:"omitempty,min=0,max=3585"`
+	TemplateID          *int64             `json:"template_id"`
+	ClearTemplate       bool               `json:"clear_template"` // true 时把 template_id 置空，忽略 TemplateID
+	ExtraHeaders        *map[string]string `json:"extra_headers"`
+	BodyOverrideMode    *string            `json:"body_override_mode" binding:"omitempty,oneof=off merge replace"`
+	BodyOverride        *map[string]any    `json:"body_override"`
+	AuthenticityEnabled *bool              `json:"authenticity_enabled"`
+	AuthenticityEveryN  *int               `json:"authenticity_every_n" binding:"omitempty,min=5,max=1000"`
+	AuthenticityModels  *[]string          `json:"authenticity_models"`
 
 	// CheckMode/AccountID：nil = 不更新；AccountID 指向 0 = 清空关联。
 	CheckMode *string `json:"check_mode" binding:"omitempty,oneof=probe quota quota_probe"`
@@ -115,9 +121,14 @@ type channelMonitorResponse struct {
 
 	// 配额模式：check_mode + 关联账号 + 主模型最近配额快照
 	// （LatestQuota 由 List handler 批量聚合后填充；管理端不受 channel_monitor_show_quota 影响）。
-	CheckMode   string                       `json:"check_mode"`
-	AccountID   *int64                       `json:"account_id"`
-	LatestQuota *domain.MonitorQuotaSnapshot `json:"latest_quota,omitempty"`
+	CheckMode           string                       `json:"check_mode"`
+	AccountID           *int64                       `json:"account_id"`
+	LatestQuota         *domain.MonitorQuotaSnapshot `json:"latest_quota,omitempty"`
+	AuthenticityEnabled bool                         `json:"authenticity_enabled"`
+	AuthenticityEveryN  int                          `json:"authenticity_every_n"`
+	AuthenticityModels  []string                     `json:"authenticity_models"`
+	AuthenticityVerdict string                       `json:"authenticity_verdict,omitempty"`
+	AuthenticityScore   *int                         `json:"authenticity_score,omitempty"`
 }
 
 type channelMonitorCheckResultResponse struct {
@@ -139,6 +150,25 @@ type channelMonitorHistoryItemResponse struct {
 	Message       string                       `json:"message"`
 	CheckedAt     string                       `json:"checked_at"`
 	Quota         *domain.MonitorQuotaSnapshot `json:"quota,omitempty"`
+}
+
+type channelMonitorAuthenticityResponse struct {
+	MonitorID int64                        `json:"monitor_id"`
+	Model     string                       `json:"model"`
+	Verdict   string                       `json:"verdict"`
+	Score     int                          `json:"score"`
+	Signals   []service.AuthenticitySignal `json:"signals"`
+	LatencyMs *int                         `json:"latency_ms"`
+	Cost      float64                      `json:"cost"`
+	CheckedAt string                       `json:"checked_at"`
+}
+
+func authenticityResultToResponse(r *service.AuthenticityResult) channelMonitorAuthenticityResponse {
+	return channelMonitorAuthenticityResponse{MonitorID: r.MonitorID, Model: r.Model, Verdict: r.Verdict, Score: r.Score, Signals: r.Signals, LatencyMs: r.LatencyMs, Cost: r.Cost, CheckedAt: r.CheckedAt.UTC().Format(time.RFC3339)}
+}
+
+func authenticityHistoryToResponse(r *service.AuthenticityHistoryEntry) channelMonitorAuthenticityResponse {
+	return channelMonitorAuthenticityResponse{Model: r.Model, Verdict: r.Verdict, Score: r.Score, Signals: r.Signals, LatencyMs: r.LatencyMs, Cost: r.Cost, CheckedAt: r.CheckedAt.UTC().Format(time.RFC3339)}
 }
 
 // maskAPIKey 对 API Key 明文做脱敏：前 4 字符 + "***"，长度 ≤ 4 时只显示 "***"。
@@ -184,6 +214,9 @@ func channelMonitorToResponse(m *service.ChannelMonitor) *channelMonitorResponse
 		BodyOverride:        m.BodyOverride,
 		CheckMode:           m.CheckMode,
 		AccountID:           m.AccountID,
+		AuthenticityEnabled: m.AuthenticityEnabled,
+		AuthenticityEveryN:  m.AuthenticityEveryN,
+		AuthenticityModels:  m.AuthenticityModels,
 		// PrimaryStatus / PrimaryLatencyMs / Availability7d / LatestQuota
 		// 由 List handler 在批量聚合后填充。
 	}
@@ -295,6 +328,8 @@ func buildListItemResponse(m *service.ChannelMonitor, summary service.MonitorSta
 	resp.PrimaryLatencyMs = summary.PrimaryLatencyMs
 	resp.Availability7d = summary.Availability7d
 	resp.LatestQuota = summary.LatestQuota
+	resp.AuthenticityVerdict = summary.AuthenticityVerdict
+	resp.AuthenticityScore = summary.AuthenticityScore
 	resp.ExtraModelsStatus = make([]dto.ChannelMonitorExtraModelStatus, 0, len(summary.ExtraModels))
 	for _, e := range summary.ExtraModels {
 		resp.ExtraModelsStatus = append(resp.ExtraModelsStatus, dto.ChannelMonitorExtraModelStatus{
@@ -336,24 +371,27 @@ func (h *ChannelMonitorHandler) Create(c *gin.Context) {
 	}
 
 	m, err := h.monitorService.Create(c.Request.Context(), service.ChannelMonitorCreateParams{
-		Name:             req.Name,
-		Provider:         req.Provider,
-		APIMode:          req.APIMode,
-		Endpoint:         req.Endpoint,
-		APIKey:           req.APIKey,
-		PrimaryModel:     req.PrimaryModel,
-		ExtraModels:      req.ExtraModels,
-		GroupName:        req.GroupName,
-		Enabled:          enabled,
-		IntervalSeconds:  req.IntervalSeconds,
-		JitterSeconds:    req.JitterSeconds,
-		CreatedBy:        subject.UserID,
-		TemplateID:       req.TemplateID,
-		ExtraHeaders:     req.ExtraHeaders,
-		BodyOverrideMode: req.BodyOverrideMode,
-		BodyOverride:     req.BodyOverride,
-		CheckMode:        req.CheckMode,
-		AccountID:        req.AccountID,
+		Name:                req.Name,
+		Provider:            req.Provider,
+		APIMode:             req.APIMode,
+		Endpoint:            req.Endpoint,
+		APIKey:              req.APIKey,
+		PrimaryModel:        req.PrimaryModel,
+		ExtraModels:         req.ExtraModels,
+		GroupName:           req.GroupName,
+		Enabled:             enabled,
+		IntervalSeconds:     req.IntervalSeconds,
+		JitterSeconds:       req.JitterSeconds,
+		CreatedBy:           subject.UserID,
+		TemplateID:          req.TemplateID,
+		ExtraHeaders:        req.ExtraHeaders,
+		BodyOverrideMode:    req.BodyOverrideMode,
+		BodyOverride:        req.BodyOverride,
+		CheckMode:           req.CheckMode,
+		AccountID:           req.AccountID,
+		AuthenticityEnabled: req.AuthenticityEnabled,
+		AuthenticityEveryN:  req.AuthenticityEveryN,
+		AuthenticityModels:  req.AuthenticityModels,
 	})
 	if err != nil {
 		response.ErrorFrom(c, err)
@@ -432,24 +470,27 @@ func (h *ChannelMonitorHandler) Update(c *gin.Context) {
 	}
 
 	m, err := h.monitorService.Update(c.Request.Context(), id, service.ChannelMonitorUpdateParams{
-		Name:             req.Name,
-		Provider:         req.Provider,
-		APIMode:          req.APIMode,
-		Endpoint:         req.Endpoint,
-		APIKey:           req.APIKey,
-		PrimaryModel:     req.PrimaryModel,
-		ExtraModels:      req.ExtraModels,
-		GroupName:        req.GroupName,
-		Enabled:          req.Enabled,
-		IntervalSeconds:  req.IntervalSeconds,
-		JitterSeconds:    req.JitterSeconds,
-		TemplateID:       req.TemplateID,
-		ClearTemplate:    req.ClearTemplate,
-		ExtraHeaders:     req.ExtraHeaders,
-		BodyOverrideMode: req.BodyOverrideMode,
-		BodyOverride:     req.BodyOverride,
-		CheckMode:        req.CheckMode,
-		AccountID:        req.AccountID,
+		Name:                req.Name,
+		Provider:            req.Provider,
+		APIMode:             req.APIMode,
+		Endpoint:            req.Endpoint,
+		APIKey:              req.APIKey,
+		PrimaryModel:        req.PrimaryModel,
+		ExtraModels:         req.ExtraModels,
+		GroupName:           req.GroupName,
+		Enabled:             req.Enabled,
+		IntervalSeconds:     req.IntervalSeconds,
+		JitterSeconds:       req.JitterSeconds,
+		TemplateID:          req.TemplateID,
+		ClearTemplate:       req.ClearTemplate,
+		ExtraHeaders:        req.ExtraHeaders,
+		BodyOverrideMode:    req.BodyOverrideMode,
+		BodyOverride:        req.BodyOverride,
+		CheckMode:           req.CheckMode,
+		AccountID:           req.AccountID,
+		AuthenticityEnabled: req.AuthenticityEnabled,
+		AuthenticityEveryN:  req.AuthenticityEveryN,
+		AuthenticityModels:  req.AuthenticityModels,
 	})
 	if err != nil {
 		response.ErrorFrom(c, err)
@@ -506,6 +547,44 @@ func (h *ChannelMonitorHandler) History(c *gin.Context) {
 	out := make([]channelMonitorHistoryItemResponse, 0, len(entries))
 	for _, e := range entries {
 		out = append(out, historyEntryToResponse(e))
+	}
+	response.Success(c, gin.H{"items": out})
+}
+
+// AuthenticityCheck POST /api/v1/admin/channel-monitors/:id/authenticity-check
+func (h *ChannelMonitorHandler) AuthenticityCheck(c *gin.Context) {
+	id, ok := ParseChannelMonitorID(c)
+	if !ok {
+		return
+	}
+	results, err := h.monitorService.RunAuthenticityCheck(c.Request.Context(), id)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	out := make([]channelMonitorAuthenticityResponse, 0, len(results))
+	for _, r := range results {
+		out = append(out, authenticityResultToResponse(r))
+	}
+	response.Success(c, gin.H{"results": out})
+}
+
+// AuthenticityHistory GET /api/v1/admin/channel-monitors/:id/authenticity-history
+func (h *ChannelMonitorHandler) AuthenticityHistory(c *gin.Context) {
+	id, ok := ParseChannelMonitorID(c)
+	if !ok {
+		return
+	}
+	limit := parseHistoryLimit(c.Query("limit"))
+	model := strings.TrimSpace(c.Query("model"))
+	entries, err := h.monitorService.ListAuthenticityHistory(c.Request.Context(), id, model, limit)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	out := make([]channelMonitorAuthenticityResponse, 0, len(entries))
+	for _, e := range entries {
+		out = append(out, authenticityHistoryToResponse(e))
 	}
 	response.Success(c, gin.H{"items": out})
 }

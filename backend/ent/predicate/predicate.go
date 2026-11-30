@@ -39,6 +39,9 @@ type BatchImageJob func(*sql.Selector)
 // ChannelMonitor is the predicate function for channelmonitor builders.
 type ChannelMonitor func(*sql.Selector)
 
+// ChannelMonitorAuthenticityCheck is the predicate function for channelmonitorauthenticitycheck builders.
+type ChannelMonitorAuthenticityCheck func(*sql.Selector)
+
 // ChannelMonitorDailyRollup is the predicate function for channelmonitordailyrollup builders.
 type ChannelMonitorDailyRollup func(*sql.Selector)
 

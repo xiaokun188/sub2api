@@ -3,7 +3,14 @@
     <div class="flex items-center gap-2">
       <!-- 纯配额模式主模型是占位符 "quota"（数据源是账号不是模型），展示层替换为本地化标签 -->
       <span class="text-sm text-gray-900 dark:text-gray-100">{{ formatMonitorModel(row.primary_model) }}</span>
-      <HelpTooltip>
+      <HelpTooltip v-if="row.check_mode !== 'quota' && row.api_key_decrypt_failed" :content="t('admin.channelMonitor.apiKeyDecryptFailed')">
+        <template #trigger>
+          <span class="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-medium text-red-700 dark:bg-red-900/30 dark:text-red-400">
+            {{ t('admin.channelMonitor.apiKeyUnavailable') }}
+          </span>
+        </template>
+      </HelpTooltip>
+      <HelpTooltip v-else>
       <template #trigger>
         <span
           class="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium"

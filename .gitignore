@@ -53,6 +53,8 @@ pnpm-debug.log*
 .env.local
 .env.*.local
 *.env
+.totp_encryption_key
+.totp-encryption-key-*
 !.env.example
 docker-compose.override.yml
 

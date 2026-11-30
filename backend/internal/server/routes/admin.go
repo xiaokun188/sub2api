@@ -811,6 +811,8 @@ func registerChannelMonitorRoutes(admin *gin.RouterGroup, h *handler.Handlers, s
 		monitors.DELETE("/:id", h.Admin.ChannelMonitor.Delete)
 		monitors.POST("/:id/run", h.Admin.ChannelMonitor.Run)
 		monitors.GET("/:id/history", h.Admin.ChannelMonitor.History)
+		monitors.POST("/:id/authenticity-check", h.Admin.ChannelMonitor.AuthenticityCheck)
+		monitors.GET("/:id/authenticity-history", h.Admin.ChannelMonitor.AuthenticityHistory)
 	}
 
 	templates := admin.Group("/channel-monitor-templates")

@@ -108,21 +108,22 @@
 
       <div v-if="usesProbePart">
         <label class="input-label">
-          {{ t('admin.channelMonitor.form.apiKey') }}<span v-if="!editing" class="text-red-500"> *</span>
+          {{ t('admin.channelMonitor.form.apiKey') }}<span v-if="!editing || editing.api_key_decrypt_failed" class="text-red-500"> *</span>
         </label>
         <div class="flex gap-2">
           <input
             v-model="form.api_key"
             type="password"
-            :required="!editing"
+            :required="!editing || Boolean(editing.api_key_decrypt_failed)"
             class="input flex-1"
-            :placeholder="editing ? t('admin.channelMonitor.form.apiKeyEditPlaceholder') : t('admin.channelMonitor.form.apiKeyPlaceholder')"
+            :placeholder="editing && !editing.api_key_decrypt_failed ? t('admin.channelMonitor.form.apiKeyEditPlaceholder') : t('admin.channelMonitor.form.apiKeyPlaceholder')"
           />
           <button type="button" @click="openMyKeyPicker" class="btn btn-secondary whitespace-nowrap">
             {{ t('admin.channelMonitor.form.useMyKey') }}
           </button>
         </div>
-        <p v-if="editing && editing.api_key_masked" class="mt-1 text-xs text-gray-400">{{ editing.api_key_masked }}</p>
+        <p v-if="editing?.api_key_decrypt_failed" role="alert" class="mt-1 text-xs text-red-600 dark:text-red-400">{{ t('admin.channelMonitor.apiKeyDecryptFailed') }}</p>
+        <p v-else-if="editing && editing.api_key_masked" class="mt-1 text-xs text-gray-400">{{ editing.api_key_masked }}</p>
       </div>
 
       <div v-if="usesProbePart">
@@ -168,6 +169,20 @@
       <div class="flex items-center justify-between">
         <label class="input-label mb-0">{{ t('admin.channelMonitor.form.enabled') }}</label>
         <Toggle v-model="form.enabled" />
+      </div>
+
+      <div v-if="usesProbePart" class="rounded-lg border border-purple-100 bg-purple-50/50 p-3 dark:border-purple-500/20 dark:bg-purple-500/10">
+        <div class="flex items-center justify-between">
+          <div>
+            <label class="input-label mb-0">{{ t('admin.channelMonitor.form.authenticityEnabled') }}</label>
+            <p class="mt-1 text-xs text-gray-400">{{ t('admin.channelMonitor.form.authenticityHint') }}</p>
+          </div>
+          <Toggle v-model="form.authenticity_enabled" />
+        </div>
+        <div v-if="form.authenticity_enabled" class="mt-3 grid gap-3 sm:grid-cols-2">
+          <div><label class="input-label">{{ t('admin.channelMonitor.form.authenticityEveryN') }}</label><input v-model.number="form.authenticity_every_n" type="number" min="5" max="1000" class="input" /></div>
+          <div><label class="input-label">{{ t('admin.channelMonitor.form.authenticityModels') }}</label><input v-model="authenticityModelsText" type="text" class="input" :placeholder="form.primary_model" /></div>
+        </div>
       </div>
 
       <!-- 高级设置区：请求模板 + 自定义 headers/body（仅探活模式有意义） -->
@@ -337,6 +352,9 @@ interface MonitorForm {
   extra_headers: Record<string, string>
   body_override_mode: BodyOverrideMode
   body_override: Record<string, unknown> | null
+  authenticity_enabled: boolean
+  authenticity_every_n: number
+  authenticity_models: string[]
 }
 
 const form = reactive<MonitorForm>({
@@ -357,6 +375,14 @@ const form = reactive<MonitorForm>({
   extra_headers: {},
   body_override_mode: 'off',
   body_override: null,
+  authenticity_enabled: false,
+  authenticity_every_n: 10,
+  authenticity_models: [],
+})
+
+const authenticityModelsText = computed<string>({
+  get: () => form.authenticity_models.join(', '),
+  set: (value) => { form.authenticity_models = value.split(',').map((v) => v.trim()).filter(Boolean) },
 })
 
 // quota / quota_probe 需要关联账号；probe / quota_probe 需要探活字段。
@@ -740,6 +766,9 @@ function resetForm() {
   form.interval_seconds = systemDefaultInterval.value
   form.jitter_seconds = 0
   form.enabled = true
+  form.authenticity_enabled = false
+  form.authenticity_every_n = 10
+  form.authenticity_models = []
   form.template_id = null
   form.extra_headers = {}
   form.body_override_mode = 'off'
@@ -766,6 +795,9 @@ function loadFromMonitor(m: ChannelMonitor) {
   form.extra_headers = { ...(m.extra_headers || {}) }
   form.body_override_mode = m.body_override_mode || 'off'
   form.body_override = m.body_override ? { ...m.body_override } : null
+  form.authenticity_enabled = Boolean(m.authenticity_enabled)
+  form.authenticity_every_n = m.authenticity_every_n || 10
+  form.authenticity_models = [...(m.authenticity_models || [])]
   suppressFormWatchers = false
 }
 
@@ -834,6 +866,9 @@ function buildPayload(): CreateParams {
     extra_headers: form.extra_headers,
     body_override_mode: form.body_override_mode,
     body_override: form.body_override,
+    authenticity_enabled: form.authenticity_enabled,
+    authenticity_every_n: form.authenticity_every_n,
+    authenticity_models: form.authenticity_models,
   }
 }
 
@@ -841,6 +876,10 @@ async function handleSubmit() {
   if (submitting.value) return
   if (!form.name.trim()) {
     appStore.showError(t('admin.channelMonitor.nameRequired'))
+    return
+  }
+  if (usesProbePart.value && editing.value?.api_key_decrypt_failed && !form.api_key.trim()) {
+    appStore.showError(t('admin.channelMonitor.apiKeyDecryptFailed'))
     return
   }
   if (usesQuotaMode.value && form.account_id == null) {

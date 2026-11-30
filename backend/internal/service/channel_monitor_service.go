@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/domain"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/usagestats"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -31,10 +32,17 @@ type ChannelMonitorRepository interface {
 	ListEnabled(ctx context.Context) ([]*ChannelMonitor, error)
 	MarkChecked(ctx context.Context, id int64, checkedAt time.Time) error
 	InsertHistoryBatch(ctx context.Context, rows []*ChannelMonitorHistoryRow) error
+	GetMonitorCostSummary(ctx context.Context, start, end time.Time) (float64, int64, error)
+	GetMonitorCostTrend(ctx context.Context, start, end time.Time, timezone string) ([]usagestats.MonitorCostTrendPoint, error)
+	GetMonitorCostByMonitor(ctx context.Context, start, end time.Time, limit int) ([]usagestats.MonitorCostStat, error)
 	DeleteHistoryBefore(ctx context.Context, before time.Time) (int64, error)
 
 	// 历史记录
 	ListHistory(ctx context.Context, monitorID int64, model string, limit int) ([]*ChannelMonitorHistoryEntry, error)
+	InsertAuthenticityCheck(ctx context.Context, result *AuthenticityResult) error
+	ListAuthenticityHistory(ctx context.Context, monitorID int64, model string, limit int) ([]*AuthenticityHistoryEntry, error)
+	LatestAuthenticityForMonitorIDs(ctx context.Context, ids []int64) (map[int64]*AuthenticityHistoryEntry, error)
+	DeleteAuthenticityBefore(ctx context.Context, before time.Time) (int64, error)
 
 	// 用户视图聚合
 	ListLatestPerModel(ctx context.Context, monitorID int64) ([]*ChannelMonitorLatest, error)
@@ -82,6 +90,7 @@ type ChannelMonitorService struct {
 	// 之后构造，构造参数注入会破坏既有依赖顺序）。nil 时 fail-closed：
 	// 配额模式的检测产出「未配置」错误快照，Create/Update 关联账号直接报错。
 	quotaFetcher *ChannelMonitorQuotaFetcher
+	billing      *BillingService
 }
 
 const maxChannelMonitorNameRunes = 100
@@ -104,6 +113,24 @@ func (s *ChannelMonitorService) SetRuntimeReader(r channelMonitorRuntimeReader) 
 		return
 	}
 	s.settings = r
+}
+
+func (s *ChannelMonitorService) SetBillingService(billing *BillingService) {
+	if s != nil {
+		s.billing = billing
+	}
+}
+
+func (s *ChannelMonitorService) GetMonitorCostSummary(ctx context.Context, start, end time.Time) (float64, int64, error) {
+	return s.repo.GetMonitorCostSummary(ctx, start, end)
+}
+
+func (s *ChannelMonitorService) GetMonitorCostTrend(ctx context.Context, start, end time.Time, timezone string) ([]usagestats.MonitorCostTrendPoint, error) {
+	return s.repo.GetMonitorCostTrend(ctx, start, end, timezone)
+}
+
+func (s *ChannelMonitorService) GetMonitorCostByMonitor(ctx context.Context, start, end time.Time, limit int) ([]usagestats.MonitorCostStat, error) {
+	return s.repo.GetMonitorCostByMonitor(ctx, start, end, limit)
 }
 
 func (s *ChannelMonitorService) probeRuntime(ctx context.Context) ChannelMonitorRuntime {
@@ -152,6 +179,9 @@ func (s *ChannelMonitorService) Create(ctx context.Context, p ChannelMonitorCrea
 	if err := validateBodyModeForProtocol(p.Provider, p.APIMode, p.BodyOverrideMode, p.BodyOverride); err != nil {
 		return nil, err
 	}
+	if err := validateAuthenticityConfig(p.AuthenticityEnabled, p.AuthenticityEveryN, p.Provider, p.CheckMode, p.BodyOverrideMode); err != nil {
+		return nil, err
+	}
 	if err := validateExtraHeaders(p.ExtraHeaders); err != nil {
 		return nil, err
 	}
@@ -164,24 +194,27 @@ func (s *ChannelMonitorService) Create(ctx context.Context, p ChannelMonitorCrea
 		return nil, fmt.Errorf("encrypt api key: %w", err)
 	}
 	m := &ChannelMonitor{
-		Name:             strings.TrimSpace(p.Name),
-		Provider:         p.Provider,
-		APIMode:          defaultAPIMode(p.APIMode),
-		Endpoint:         normalizeEndpoint(p.Endpoint),
-		APIKey:           encrypted, // 注意：传入 repository 时该字段为密文
-		PrimaryModel:     normalizeMonitorPrimaryModel(p.Provider, checkMode, p.PrimaryModel),
-		ExtraModels:      normalizeModels(p.ExtraModels),
-		GroupName:        strings.TrimSpace(p.GroupName),
-		Enabled:          p.Enabled,
-		IntervalSeconds:  p.IntervalSeconds,
-		JitterSeconds:    p.JitterSeconds,
-		CreatedBy:        p.CreatedBy,
-		TemplateID:       p.TemplateID,
-		ExtraHeaders:     emptyHeadersIfNil(p.ExtraHeaders),
-		BodyOverrideMode: defaultBodyMode(p.BodyOverrideMode),
-		BodyOverride:     p.BodyOverride,
-		CheckMode:        checkMode,
-		AccountID:        cloneInt64Pointer(p.AccountID),
+		Name:                strings.TrimSpace(p.Name),
+		Provider:            p.Provider,
+		APIMode:             defaultAPIMode(p.APIMode),
+		Endpoint:            normalizeEndpoint(p.Endpoint),
+		APIKey:              encrypted, // 注意：传入 repository 时该字段为密文
+		PrimaryModel:        normalizeMonitorPrimaryModel(p.Provider, checkMode, p.PrimaryModel),
+		ExtraModels:         normalizeModels(p.ExtraModels),
+		GroupName:           strings.TrimSpace(p.GroupName),
+		Enabled:             p.Enabled,
+		IntervalSeconds:     p.IntervalSeconds,
+		JitterSeconds:       p.JitterSeconds,
+		CreatedBy:           p.CreatedBy,
+		TemplateID:          p.TemplateID,
+		ExtraHeaders:        emptyHeadersIfNil(p.ExtraHeaders),
+		BodyOverrideMode:    defaultBodyMode(p.BodyOverrideMode),
+		BodyOverride:        p.BodyOverride,
+		AuthenticityEnabled: p.AuthenticityEnabled,
+		AuthenticityEveryN:  normalizeAuthenticityEveryN(p.AuthenticityEveryN),
+		AuthenticityModels:  normalizeModels(p.AuthenticityModels),
+		CheckMode:           checkMode,
+		AccountID:           cloneInt64Pointer(p.AccountID),
 	}
 	if err := s.repo.Create(ctx, m); err != nil {
 		return nil, fmt.Errorf("create channel monitor: %w", err)
@@ -247,6 +280,9 @@ func (s *ChannelMonitorService) Duplicate(
 		ExtraHeaders:         cloneChannelMonitorHeaders(source.ExtraHeaders),
 		BodyOverrideMode:     source.BodyOverrideMode,
 		BodyOverride:         bodyOverride,
+		AuthenticityEnabled:  source.AuthenticityEnabled,
+		AuthenticityEveryN:   source.AuthenticityEveryN,
+		AuthenticityModels:   append([]string{}, source.AuthenticityModels...),
 		CheckMode:            defaultCheckMode(source.CheckMode),
 		AccountID:            cloneInt64Pointer(source.AccountID),
 		DuplicateOperationID: operationID,
@@ -456,6 +492,7 @@ func (s *ChannelMonitorService) Update(ctx context.Context, id int64, p ChannelM
 	// 不再调 s.Get 重走解密链：避免二次解密带来的"密文被静默清空"风险（与 Create 一致）。
 	if apiKeyUpdated {
 		existing.APIKey = newPlainAPIKey
+		existing.APIKeyDecryptFailed = false
 	} else {
 		s.decryptInPlace(existing)
 	}
@@ -593,6 +630,19 @@ func (s *ChannelMonitorService) ListHistory(ctx context.Context, id int64, model
 	return entries, nil
 }
 
+func (s *ChannelMonitorService) ListAuthenticityHistory(ctx context.Context, id int64, model string, limit int) ([]*AuthenticityHistoryEntry, error) {
+	if _, err := s.repo.GetByID(ctx, id); err != nil {
+		return nil, err
+	}
+	if limit <= 0 {
+		limit = MonitorHistoryDefaultLimit
+	}
+	if limit > MonitorHistoryMaxLimit {
+		limit = MonitorHistoryMaxLimit
+	}
+	return s.repo.ListAuthenticityHistory(ctx, id, strings.TrimSpace(model), limit)
+}
+
 // ---------- 业务 ----------
 
 // RunCheck 同步触发对一个监控的检测：并发跑 primary + extra 模型，
@@ -672,15 +722,32 @@ func attachQuotaSnapshot(results []*CheckResult, snapshot *domain.MonitorQuotaSn
 func (s *ChannelMonitorService) persistCheckResults(ctx context.Context, m *ChannelMonitor, results []*CheckResult) {
 	rows := make([]*ChannelMonitorHistoryRow, 0, len(results))
 	for _, r := range results {
+		cost := 0.0
+		if s.billing != nil && (r.InputTokens > 0 || r.OutputTokens > 0 || r.CacheCreationTokens > 0 || r.CacheReadTokens > 0) {
+			breakdown, err := s.billing.CalculateCost(r.Model, UsageTokens{
+				InputTokens: r.InputTokens, OutputTokens: r.OutputTokens,
+				CacheCreationTokens: r.CacheCreationTokens, CacheReadTokens: r.CacheReadTokens,
+			}, 1.0)
+			if err == nil && breakdown != nil {
+				cost = breakdown.TotalCost
+			} else if err != nil {
+				slog.Warn("channel_monitor: failed to calculate probe cost", "monitor_id", m.ID, "model", r.Model, "error", err)
+			}
+		}
 		rows = append(rows, &ChannelMonitorHistoryRow{
-			MonitorID:     m.ID,
-			Model:         r.Model,
-			Status:        r.Status,
-			LatencyMs:     r.LatencyMs,
-			PingLatencyMs: r.PingLatencyMs,
-			Message:       r.Message,
-			CheckedAt:     r.CheckedAt,
-			Quota:         r.Quota,
+			MonitorID:           m.ID,
+			Model:               r.Model,
+			Status:              r.Status,
+			LatencyMs:           r.LatencyMs,
+			PingLatencyMs:       r.PingLatencyMs,
+			Message:             r.Message,
+			CheckedAt:           r.CheckedAt,
+			Quota:               r.Quota,
+			InputTokens:         r.InputTokens,
+			OutputTokens:        r.OutputTokens,
+			CacheCreationTokens: r.CacheCreationTokens,
+			CacheReadTokens:     r.CacheReadTokens,
+			Cost:                cost,
 		})
 	}
 	if err := s.repo.InsertHistoryBatch(ctx, rows); err != nil {
@@ -791,9 +858,24 @@ func (s *ChannelMonitorService) RunDailyMaintenance(ctx context.Context) error {
 		slog.Warn("channel_monitor: maintenance step failed",
 			"step", "prune_history", "error", err)
 	}
+	if err := s.cleanupOldAuthenticity(ctx); err != nil {
+		slog.Warn("channel_monitor: maintenance step failed", "step", "prune_authenticity", "error", err)
+	}
 	if err := s.cleanupOldRollups(ctx, today); err != nil {
 		slog.Warn("channel_monitor: maintenance step failed",
 			"step", "prune_rollups", "error", err)
+	}
+	return nil
+}
+
+func (s *ChannelMonitorService) cleanupOldAuthenticity(ctx context.Context) error {
+	before := time.Now().UTC().AddDate(0, 0, -monitorHistoryRetentionDays)
+	deleted, err := s.repo.DeleteAuthenticityBefore(ctx, before)
+	if err != nil {
+		return fmt.Errorf("delete authenticity before %s: %w", before.Format(time.RFC3339), err)
+	}
+	if deleted > 0 {
+		slog.Info("channel_monitor: authenticity cleanup", "deleted_rows", deleted, "before", before.Format(time.RFC3339))
 	}
 	return nil
 }
@@ -876,6 +958,7 @@ func (s *ChannelMonitorService) decryptInPlace(m *ChannelMonitor) {
 		return
 	}
 	m.APIKey = plain
+	m.APIKeyDecryptFailed = false
 }
 
 // applyMonitorUpdate 把 update params 中非 nil 的字段应用到 existing 上。
@@ -955,13 +1038,28 @@ func applyMonitorUpdate(existing *ChannelMonitor, p ChannelMonitorUpdateParams) 
 	if p.JitterSeconds != nil {
 		existing.JitterSeconds = *p.JitterSeconds
 	}
+	if p.AuthenticityEnabled != nil {
+		existing.AuthenticityEnabled = *p.AuthenticityEnabled
+	}
+	if p.AuthenticityEveryN != nil {
+		if n := *p.AuthenticityEveryN; n != 0 && (n < 5 || n > 1000) {
+			return fmt.Errorf("authenticity_every_n must be in [5, 1000]")
+		}
+		existing.AuthenticityEveryN = normalizeAuthenticityEveryN(*p.AuthenticityEveryN)
+	}
+	if p.AuthenticityModels != nil {
+		existing.AuthenticityModels = normalizeModels(*p.AuthenticityModels)
+	}
 	if p.IntervalSeconds != nil || p.JitterSeconds != nil {
 		// interval 与 jitter 任一变化都需要重新校验组合约束（interval - jitter >= 下限）。
 		if err := validateJitter(existing.JitterSeconds, existing.IntervalSeconds); err != nil {
 			return err
 		}
 	}
-	return applyMonitorAdvancedUpdate(existing, p, providerChanged)
+	if err := applyMonitorAdvancedUpdate(existing, p, providerChanged); err != nil {
+		return err
+	}
+	return validateAuthenticityConfig(existing.AuthenticityEnabled, existing.AuthenticityEveryN, existing.Provider, existing.CheckMode, existing.BodyOverrideMode)
 }
 
 // applyMonitorAdvancedUpdate 处理自定义请求快照相关字段，从 applyMonitorUpdate 拆出避免过长。

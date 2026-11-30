@@ -40,6 +40,12 @@ const (
 	FieldSumPingLatencyMs = "sum_ping_latency_ms"
 	// FieldCountPingLatency holds the string denoting the count_ping_latency field in the database.
 	FieldCountPingLatency = "count_ping_latency"
+	// FieldSumInputTokens holds the string denoting the sum_input_tokens field in the database.
+	FieldSumInputTokens = "sum_input_tokens"
+	// FieldSumOutputTokens holds the string denoting the sum_output_tokens field in the database.
+	FieldSumOutputTokens = "sum_output_tokens"
+	// FieldSumCost holds the string denoting the sum_cost field in the database.
+	FieldSumCost = "sum_cost"
 	// FieldComputedAt holds the string denoting the computed_at field in the database.
 	FieldComputedAt = "computed_at"
 	// EdgeMonitor holds the string denoting the monitor edge name in mutations.
@@ -71,6 +77,9 @@ var Columns = []string{
 	FieldCountLatency,
 	FieldSumPingLatencyMs,
 	FieldCountPingLatency,
+	FieldSumInputTokens,
+	FieldSumOutputTokens,
+	FieldSumCost,
 	FieldComputedAt,
 }
 
@@ -107,6 +116,12 @@ var (
 	DefaultSumPingLatencyMs int64
 	// DefaultCountPingLatency holds the default value on creation for the "count_ping_latency" field.
 	DefaultCountPingLatency int
+	// DefaultSumInputTokens holds the default value on creation for the "sum_input_tokens" field.
+	DefaultSumInputTokens int64
+	// DefaultSumOutputTokens holds the default value on creation for the "sum_output_tokens" field.
+	DefaultSumOutputTokens int64
+	// DefaultSumCost holds the default value on creation for the "sum_cost" field.
+	DefaultSumCost float64
 	// DefaultComputedAt holds the default value on creation for the "computed_at" field.
 	DefaultComputedAt func() time.Time
 	// UpdateDefaultComputedAt holds the default value on update for the "computed_at" field.
@@ -184,6 +199,21 @@ func BySumPingLatencyMs(opts ...sql.OrderTermOption) OrderOption {
 // ByCountPingLatency orders the results by the count_ping_latency field.
 func ByCountPingLatency(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCountPingLatency, opts...).ToFunc()
+}
+
+// BySumInputTokens orders the results by the sum_input_tokens field.
+func BySumInputTokens(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSumInputTokens, opts...).ToFunc()
+}
+
+// BySumOutputTokens orders the results by the sum_output_tokens field.
+func BySumOutputTokens(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSumOutputTokens, opts...).ToFunc()
+}
+
+// BySumCost orders the results by the sum_cost field.
+func BySumCost(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldSumCost, opts...).ToFunc()
 }
 
 // ByComputedAt orders the results by the computed_at field.

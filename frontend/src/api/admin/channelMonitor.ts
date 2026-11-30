@@ -102,7 +102,16 @@ export interface ChannelMonitor {
   account_id: number | null
   /** 主模型最近一次配额快照（配额模式；无历史时为 null） */
   latest_quota?: MonitorQuotaSnapshot | null
+  authenticity_enabled: boolean
+  authenticity_every_n: number
+  authenticity_models: string[]
+  authenticity_verdict?: AuthenticityVerdict
+  authenticity_score?: number | null
 }
+
+export type AuthenticityVerdict = 'authentic' | 'suspicious' | 'counterfeit' | 'unknown'
+export interface AuthenticitySignal { signal: string; result: 'pass' | 'fail' | 'skip'; weight: number; detail: string }
+export interface AuthenticityResult { monitor_id?: number; model: string; verdict: AuthenticityVerdict; score: number; signals: AuthenticitySignal[]; latency_ms: number | null; cost: number; checked_at: string }
 
 export interface ExtraModelStatus {
   model: string
@@ -150,6 +159,9 @@ export interface CreateParams {
   extra_headers?: Record<string, string>
   body_override_mode?: BodyOverrideMode
   body_override?: Record<string, unknown> | null
+  authenticity_enabled?: boolean
+  authenticity_every_n?: number
+  authenticity_models?: string[]
 }
 
 // Update request: api_key 空串 = 不修改；clear_template=true 时把 template_id 置空；
@@ -345,6 +357,16 @@ export async function listHistory(
   return data
 }
 
+export async function runAuthenticityCheck(id: number): Promise<{ results: AuthenticityResult[] }> {
+  const { data } = await apiClient.post<{ results: AuthenticityResult[] }>(`/admin/channel-monitors/${id}/authenticity-check`)
+  return data
+}
+
+export async function listAuthenticityHistory(id: number, params: HistoryParams = {}): Promise<{ items: AuthenticityResult[] }> {
+  const { data } = await apiClient.get<{ items: AuthenticityResult[] }>(`/admin/channel-monitors/${id}/authenticity-history`, { params })
+  return data
+}
+
 export const channelMonitorAPI = {
   list,
   get,
@@ -354,6 +376,8 @@ export const channelMonitorAPI = {
   del,
   runNow,
   listHistory,
+  runAuthenticityCheck,
+  listAuthenticityHistory,
 }
 
 export default channelMonitorAPI

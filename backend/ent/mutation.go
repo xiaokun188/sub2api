@@ -23,6 +23,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/ent/batchimageitem"
 	"github.com/Wei-Shaw/sub2api/ent/batchimagejob"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitor"
+	"github.com/Wei-Shaw/sub2api/ent/channelmonitorauthenticitycheck"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitordailyrollup"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorhistory"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorrequesttemplate"
@@ -64,45 +65,46 @@ const (
 	OpUpdateOne = ent.OpUpdateOne
 
 	// Node types.
-	TypeAPIKey                        = "APIKey"
-	TypeAccount                       = "Account"
-	TypeAccountGroup                  = "AccountGroup"
-	TypeAnnouncement                  = "Announcement"
-	TypeAnnouncementRead              = "AnnouncementRead"
-	TypeAuthIdentity                  = "AuthIdentity"
-	TypeAuthIdentityChannel           = "AuthIdentityChannel"
-	TypeBatchImageEvent               = "BatchImageEvent"
-	TypeBatchImageItem                = "BatchImageItem"
-	TypeBatchImageJob                 = "BatchImageJob"
-	TypeChannelMonitor                = "ChannelMonitor"
-	TypeChannelMonitorDailyRollup     = "ChannelMonitorDailyRollup"
-	TypeChannelMonitorHistory         = "ChannelMonitorHistory"
-	TypeChannelMonitorRequestTemplate = "ChannelMonitorRequestTemplate"
-	TypeCompositeModelRoute           = "CompositeModelRoute"
-	TypeErrorPassthroughRule          = "ErrorPassthroughRule"
-	TypeGroup                         = "Group"
-	TypeIdempotencyRecord             = "IdempotencyRecord"
-	TypeIdentityAdoptionDecision      = "IdentityAdoptionDecision"
-	TypePaymentAuditLog               = "PaymentAuditLog"
-	TypePaymentOrder                  = "PaymentOrder"
-	TypePaymentProviderInstance       = "PaymentProviderInstance"
-	TypePendingAuthSession            = "PendingAuthSession"
-	TypePromoCode                     = "PromoCode"
-	TypePromoCodeUsage                = "PromoCodeUsage"
-	TypeProxy                         = "Proxy"
-	TypeRedeemCode                    = "RedeemCode"
-	TypeSecuritySecret                = "SecuritySecret"
-	TypeSetting                       = "Setting"
-	TypeSubscriptionPlan              = "SubscriptionPlan"
-	TypeTLSFingerprintProfile         = "TLSFingerprintProfile"
-	TypeUsageCleanupTask              = "UsageCleanupTask"
-	TypeUsageLog                      = "UsageLog"
-	TypeUser                          = "User"
-	TypeUserAllowedGroup              = "UserAllowedGroup"
-	TypeUserAttributeDefinition       = "UserAttributeDefinition"
-	TypeUserAttributeValue            = "UserAttributeValue"
-	TypeUserPlatformQuota             = "UserPlatformQuota"
-	TypeUserSubscription              = "UserSubscription"
+	TypeAPIKey                          = "APIKey"
+	TypeAccount                         = "Account"
+	TypeAccountGroup                    = "AccountGroup"
+	TypeAnnouncement                    = "Announcement"
+	TypeAnnouncementRead                = "AnnouncementRead"
+	TypeAuthIdentity                    = "AuthIdentity"
+	TypeAuthIdentityChannel             = "AuthIdentityChannel"
+	TypeBatchImageEvent                 = "BatchImageEvent"
+	TypeBatchImageItem                  = "BatchImageItem"
+	TypeBatchImageJob                   = "BatchImageJob"
+	TypeChannelMonitor                  = "ChannelMonitor"
+	TypeChannelMonitorAuthenticityCheck = "ChannelMonitorAuthenticityCheck"
+	TypeChannelMonitorDailyRollup       = "ChannelMonitorDailyRollup"
+	TypeChannelMonitorHistory           = "ChannelMonitorHistory"
+	TypeChannelMonitorRequestTemplate   = "ChannelMonitorRequestTemplate"
+	TypeCompositeModelRoute             = "CompositeModelRoute"
+	TypeErrorPassthroughRule            = "ErrorPassthroughRule"
+	TypeGroup                           = "Group"
+	TypeIdempotencyRecord               = "IdempotencyRecord"
+	TypeIdentityAdoptionDecision        = "IdentityAdoptionDecision"
+	TypePaymentAuditLog                 = "PaymentAuditLog"
+	TypePaymentOrder                    = "PaymentOrder"
+	TypePaymentProviderInstance         = "PaymentProviderInstance"
+	TypePendingAuthSession              = "PendingAuthSession"
+	TypePromoCode                       = "PromoCode"
+	TypePromoCodeUsage                  = "PromoCodeUsage"
+	TypeProxy                           = "Proxy"
+	TypeRedeemCode                      = "RedeemCode"
+	TypeSecuritySecret                  = "SecuritySecret"
+	TypeSetting                         = "Setting"
+	TypeSubscriptionPlan                = "SubscriptionPlan"
+	TypeTLSFingerprintProfile           = "TLSFingerprintProfile"
+	TypeUsageCleanupTask                = "UsageCleanupTask"
+	TypeUsageLog                        = "UsageLog"
+	TypeUser                            = "User"
+	TypeUserAllowedGroup                = "UserAllowedGroup"
+	TypeUserAttributeDefinition         = "UserAttributeDefinition"
+	TypeUserAttributeValue              = "UserAttributeValue"
+	TypeUserPlatformQuota               = "UserPlatformQuota"
+	TypeUserSubscription                = "UserSubscription"
 )
 
 // APIKeyMutation represents an operation that mutates the APIKey nodes in the graph.
@@ -14601,46 +14603,54 @@ func (m *BatchImageJobMutation) ResetEdge(name string) error {
 // ChannelMonitorMutation represents an operation that mutates the ChannelMonitor nodes in the graph.
 type ChannelMonitorMutation struct {
 	config
-	op                      Op
-	typ                     string
-	id                      *int64
-	created_at              *time.Time
-	updated_at              *time.Time
-	name                    *string
-	provider                *channelmonitor.Provider
-	check_mode              *string
-	account_id              *int64
-	addaccount_id           *int64
-	api_mode                *string
-	endpoint                *string
-	api_key_encrypted       *string
-	primary_model           *string
-	extra_models            *[]string
-	appendextra_models      []string
-	group_name              *string
-	enabled                 *bool
-	interval_seconds        *int
-	addinterval_seconds     *int
-	jitter_seconds          *int
-	addjitter_seconds       *int
-	last_checked_at         *time.Time
-	created_by              *int64
-	addcreated_by           *int64
-	extra_headers           *map[string]string
-	body_override_mode      *string
-	body_override           *map[string]interface{}
-	clearedFields           map[string]struct{}
-	history                 map[int64]struct{}
-	removedhistory          map[int64]struct{}
-	clearedhistory          bool
-	daily_rollups           map[int64]struct{}
-	removeddaily_rollups    map[int64]struct{}
-	cleareddaily_rollups    bool
-	request_template        *int64
-	clearedrequest_template bool
-	done                    bool
-	oldValue                func(context.Context) (*ChannelMonitor, error)
-	predicates              []predicate.ChannelMonitor
+	op                         Op
+	typ                        string
+	id                         *int64
+	created_at                 *time.Time
+	updated_at                 *time.Time
+	name                       *string
+	provider                   *channelmonitor.Provider
+	check_mode                 *string
+	account_id                 *int64
+	addaccount_id              *int64
+	api_mode                   *string
+	endpoint                   *string
+	api_key_encrypted          *string
+	primary_model              *string
+	extra_models               *[]string
+	appendextra_models         []string
+	group_name                 *string
+	enabled                    *bool
+	interval_seconds           *int
+	addinterval_seconds        *int
+	jitter_seconds             *int
+	addjitter_seconds          *int
+	last_checked_at            *time.Time
+	created_by                 *int64
+	addcreated_by              *int64
+	extra_headers              *map[string]string
+	body_override_mode         *string
+	body_override              *map[string]interface{}
+	authenticity_enabled       *bool
+	authenticity_every_n       *int
+	addauthenticity_every_n    *int
+	authenticity_models        *[]string
+	appendauthenticity_models  []string
+	clearedFields              map[string]struct{}
+	history                    map[int64]struct{}
+	removedhistory             map[int64]struct{}
+	clearedhistory             bool
+	daily_rollups              map[int64]struct{}
+	removeddaily_rollups       map[int64]struct{}
+	cleareddaily_rollups       bool
+	authenticity_checks        map[int64]struct{}
+	removedauthenticity_checks map[int64]struct{}
+	clearedauthenticity_checks bool
+	request_template           *int64
+	clearedrequest_template    bool
+	done                       bool
+	oldValue                   func(context.Context) (*ChannelMonitor, error)
+	predicates                 []predicate.ChannelMonitor
 }
 
 var _ ent.Mutation = (*ChannelMonitorMutation)(nil)
@@ -15658,6 +15668,149 @@ func (m *ChannelMonitorMutation) ResetBodyOverride() {
 	delete(m.clearedFields, channelmonitor.FieldBodyOverride)
 }
 
+// SetAuthenticityEnabled sets the "authenticity_enabled" field.
+func (m *ChannelMonitorMutation) SetAuthenticityEnabled(b bool) {
+	m.authenticity_enabled = &b
+}
+
+// AuthenticityEnabled returns the value of the "authenticity_enabled" field in the mutation.
+func (m *ChannelMonitorMutation) AuthenticityEnabled() (r bool, exists bool) {
+	v := m.authenticity_enabled
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAuthenticityEnabled returns the old "authenticity_enabled" field's value of the ChannelMonitor entity.
+// If the ChannelMonitor object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorMutation) OldAuthenticityEnabled(ctx context.Context) (v bool, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAuthenticityEnabled is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAuthenticityEnabled requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAuthenticityEnabled: %w", err)
+	}
+	return oldValue.AuthenticityEnabled, nil
+}
+
+// ResetAuthenticityEnabled resets all changes to the "authenticity_enabled" field.
+func (m *ChannelMonitorMutation) ResetAuthenticityEnabled() {
+	m.authenticity_enabled = nil
+}
+
+// SetAuthenticityEveryN sets the "authenticity_every_n" field.
+func (m *ChannelMonitorMutation) SetAuthenticityEveryN(i int) {
+	m.authenticity_every_n = &i
+	m.addauthenticity_every_n = nil
+}
+
+// AuthenticityEveryN returns the value of the "authenticity_every_n" field in the mutation.
+func (m *ChannelMonitorMutation) AuthenticityEveryN() (r int, exists bool) {
+	v := m.authenticity_every_n
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAuthenticityEveryN returns the old "authenticity_every_n" field's value of the ChannelMonitor entity.
+// If the ChannelMonitor object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorMutation) OldAuthenticityEveryN(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAuthenticityEveryN is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAuthenticityEveryN requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAuthenticityEveryN: %w", err)
+	}
+	return oldValue.AuthenticityEveryN, nil
+}
+
+// AddAuthenticityEveryN adds i to the "authenticity_every_n" field.
+func (m *ChannelMonitorMutation) AddAuthenticityEveryN(i int) {
+	if m.addauthenticity_every_n != nil {
+		*m.addauthenticity_every_n += i
+	} else {
+		m.addauthenticity_every_n = &i
+	}
+}
+
+// AddedAuthenticityEveryN returns the value that was added to the "authenticity_every_n" field in this mutation.
+func (m *ChannelMonitorMutation) AddedAuthenticityEveryN() (r int, exists bool) {
+	v := m.addauthenticity_every_n
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetAuthenticityEveryN resets all changes to the "authenticity_every_n" field.
+func (m *ChannelMonitorMutation) ResetAuthenticityEveryN() {
+	m.authenticity_every_n = nil
+	m.addauthenticity_every_n = nil
+}
+
+// SetAuthenticityModels sets the "authenticity_models" field.
+func (m *ChannelMonitorMutation) SetAuthenticityModels(s []string) {
+	m.authenticity_models = &s
+	m.appendauthenticity_models = nil
+}
+
+// AuthenticityModels returns the value of the "authenticity_models" field in the mutation.
+func (m *ChannelMonitorMutation) AuthenticityModels() (r []string, exists bool) {
+	v := m.authenticity_models
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldAuthenticityModels returns the old "authenticity_models" field's value of the ChannelMonitor entity.
+// If the ChannelMonitor object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorMutation) OldAuthenticityModels(ctx context.Context) (v []string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldAuthenticityModels is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldAuthenticityModels requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldAuthenticityModels: %w", err)
+	}
+	return oldValue.AuthenticityModels, nil
+}
+
+// AppendAuthenticityModels adds s to the "authenticity_models" field.
+func (m *ChannelMonitorMutation) AppendAuthenticityModels(s []string) {
+	m.appendauthenticity_models = append(m.appendauthenticity_models, s...)
+}
+
+// AppendedAuthenticityModels returns the list of values that were appended to the "authenticity_models" field in this mutation.
+func (m *ChannelMonitorMutation) AppendedAuthenticityModels() ([]string, bool) {
+	if len(m.appendauthenticity_models) == 0 {
+		return nil, false
+	}
+	return m.appendauthenticity_models, true
+}
+
+// ResetAuthenticityModels resets all changes to the "authenticity_models" field.
+func (m *ChannelMonitorMutation) ResetAuthenticityModels() {
+	m.authenticity_models = nil
+	m.appendauthenticity_models = nil
+}
+
 // AddHistoryIDs adds the "history" edge to the ChannelMonitorHistory entity by ids.
 func (m *ChannelMonitorMutation) AddHistoryIDs(ids ...int64) {
 	if m.history == nil {
@@ -15766,6 +15919,60 @@ func (m *ChannelMonitorMutation) ResetDailyRollups() {
 	m.removeddaily_rollups = nil
 }
 
+// AddAuthenticityCheckIDs adds the "authenticity_checks" edge to the ChannelMonitorAuthenticityCheck entity by ids.
+func (m *ChannelMonitorMutation) AddAuthenticityCheckIDs(ids ...int64) {
+	if m.authenticity_checks == nil {
+		m.authenticity_checks = make(map[int64]struct{})
+	}
+	for i := range ids {
+		m.authenticity_checks[ids[i]] = struct{}{}
+	}
+}
+
+// ClearAuthenticityChecks clears the "authenticity_checks" edge to the ChannelMonitorAuthenticityCheck entity.
+func (m *ChannelMonitorMutation) ClearAuthenticityChecks() {
+	m.clearedauthenticity_checks = true
+}
+
+// AuthenticityChecksCleared reports if the "authenticity_checks" edge to the ChannelMonitorAuthenticityCheck entity was cleared.
+func (m *ChannelMonitorMutation) AuthenticityChecksCleared() bool {
+	return m.clearedauthenticity_checks
+}
+
+// RemoveAuthenticityCheckIDs removes the "authenticity_checks" edge to the ChannelMonitorAuthenticityCheck entity by IDs.
+func (m *ChannelMonitorMutation) RemoveAuthenticityCheckIDs(ids ...int64) {
+	if m.removedauthenticity_checks == nil {
+		m.removedauthenticity_checks = make(map[int64]struct{})
+	}
+	for i := range ids {
+		delete(m.authenticity_checks, ids[i])
+		m.removedauthenticity_checks[ids[i]] = struct{}{}
+	}
+}
+
+// RemovedAuthenticityChecks returns the removed IDs of the "authenticity_checks" edge to the ChannelMonitorAuthenticityCheck entity.
+func (m *ChannelMonitorMutation) RemovedAuthenticityChecksIDs() (ids []int64) {
+	for id := range m.removedauthenticity_checks {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// AuthenticityChecksIDs returns the "authenticity_checks" edge IDs in the mutation.
+func (m *ChannelMonitorMutation) AuthenticityChecksIDs() (ids []int64) {
+	for id := range m.authenticity_checks {
+		ids = append(ids, id)
+	}
+	return
+}
+
+// ResetAuthenticityChecks resets all changes to the "authenticity_checks" edge.
+func (m *ChannelMonitorMutation) ResetAuthenticityChecks() {
+	m.authenticity_checks = nil
+	m.clearedauthenticity_checks = false
+	m.removedauthenticity_checks = nil
+}
+
 // SetRequestTemplateID sets the "request_template" edge to the ChannelMonitorRequestTemplate entity by id.
 func (m *ChannelMonitorMutation) SetRequestTemplateID(id int64) {
 	m.request_template = &id
@@ -15840,7 +16047,7 @@ func (m *ChannelMonitorMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ChannelMonitorMutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 24)
 	if m.created_at != nil {
 		fields = append(fields, channelmonitor.FieldCreatedAt)
 	}
@@ -15904,6 +16111,15 @@ func (m *ChannelMonitorMutation) Fields() []string {
 	if m.body_override != nil {
 		fields = append(fields, channelmonitor.FieldBodyOverride)
 	}
+	if m.authenticity_enabled != nil {
+		fields = append(fields, channelmonitor.FieldAuthenticityEnabled)
+	}
+	if m.authenticity_every_n != nil {
+		fields = append(fields, channelmonitor.FieldAuthenticityEveryN)
+	}
+	if m.authenticity_models != nil {
+		fields = append(fields, channelmonitor.FieldAuthenticityModels)
+	}
 	return fields
 }
 
@@ -15954,6 +16170,12 @@ func (m *ChannelMonitorMutation) Field(name string) (ent.Value, bool) {
 		return m.BodyOverrideMode()
 	case channelmonitor.FieldBodyOverride:
 		return m.BodyOverride()
+	case channelmonitor.FieldAuthenticityEnabled:
+		return m.AuthenticityEnabled()
+	case channelmonitor.FieldAuthenticityEveryN:
+		return m.AuthenticityEveryN()
+	case channelmonitor.FieldAuthenticityModels:
+		return m.AuthenticityModels()
 	}
 	return nil, false
 }
@@ -16005,6 +16227,12 @@ func (m *ChannelMonitorMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldBodyOverrideMode(ctx)
 	case channelmonitor.FieldBodyOverride:
 		return m.OldBodyOverride(ctx)
+	case channelmonitor.FieldAuthenticityEnabled:
+		return m.OldAuthenticityEnabled(ctx)
+	case channelmonitor.FieldAuthenticityEveryN:
+		return m.OldAuthenticityEveryN(ctx)
+	case channelmonitor.FieldAuthenticityModels:
+		return m.OldAuthenticityModels(ctx)
 	}
 	return nil, fmt.Errorf("unknown ChannelMonitor field %s", name)
 }
@@ -16161,6 +16389,27 @@ func (m *ChannelMonitorMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetBodyOverride(v)
 		return nil
+	case channelmonitor.FieldAuthenticityEnabled:
+		v, ok := value.(bool)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAuthenticityEnabled(v)
+		return nil
+	case channelmonitor.FieldAuthenticityEveryN:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAuthenticityEveryN(v)
+		return nil
+	case channelmonitor.FieldAuthenticityModels:
+		v, ok := value.([]string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetAuthenticityModels(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ChannelMonitor field %s", name)
 }
@@ -16181,6 +16430,9 @@ func (m *ChannelMonitorMutation) AddedFields() []string {
 	if m.addcreated_by != nil {
 		fields = append(fields, channelmonitor.FieldCreatedBy)
 	}
+	if m.addauthenticity_every_n != nil {
+		fields = append(fields, channelmonitor.FieldAuthenticityEveryN)
+	}
 	return fields
 }
 
@@ -16197,6 +16449,8 @@ func (m *ChannelMonitorMutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedJitterSeconds()
 	case channelmonitor.FieldCreatedBy:
 		return m.AddedCreatedBy()
+	case channelmonitor.FieldAuthenticityEveryN:
+		return m.AddedAuthenticityEveryN()
 	}
 	return nil, false
 }
@@ -16233,6 +16487,13 @@ func (m *ChannelMonitorMutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddCreatedBy(v)
+		return nil
+	case channelmonitor.FieldAuthenticityEveryN:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddAuthenticityEveryN(v)
 		return nil
 	}
 	return fmt.Errorf("unknown ChannelMonitor numeric field %s", name)
@@ -16357,18 +16618,30 @@ func (m *ChannelMonitorMutation) ResetField(name string) error {
 	case channelmonitor.FieldBodyOverride:
 		m.ResetBodyOverride()
 		return nil
+	case channelmonitor.FieldAuthenticityEnabled:
+		m.ResetAuthenticityEnabled()
+		return nil
+	case channelmonitor.FieldAuthenticityEveryN:
+		m.ResetAuthenticityEveryN()
+		return nil
+	case channelmonitor.FieldAuthenticityModels:
+		m.ResetAuthenticityModels()
+		return nil
 	}
 	return fmt.Errorf("unknown ChannelMonitor field %s", name)
 }
 
 // AddedEdges returns all edge names that were set/added in this mutation.
 func (m *ChannelMonitorMutation) AddedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.history != nil {
 		edges = append(edges, channelmonitor.EdgeHistory)
 	}
 	if m.daily_rollups != nil {
 		edges = append(edges, channelmonitor.EdgeDailyRollups)
+	}
+	if m.authenticity_checks != nil {
+		edges = append(edges, channelmonitor.EdgeAuthenticityChecks)
 	}
 	if m.request_template != nil {
 		edges = append(edges, channelmonitor.EdgeRequestTemplate)
@@ -16392,6 +16665,12 @@ func (m *ChannelMonitorMutation) AddedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case channelmonitor.EdgeAuthenticityChecks:
+		ids := make([]ent.Value, 0, len(m.authenticity_checks))
+		for id := range m.authenticity_checks {
+			ids = append(ids, id)
+		}
+		return ids
 	case channelmonitor.EdgeRequestTemplate:
 		if id := m.request_template; id != nil {
 			return []ent.Value{*id}
@@ -16402,12 +16681,15 @@ func (m *ChannelMonitorMutation) AddedIDs(name string) []ent.Value {
 
 // RemovedEdges returns all edge names that were removed in this mutation.
 func (m *ChannelMonitorMutation) RemovedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.removedhistory != nil {
 		edges = append(edges, channelmonitor.EdgeHistory)
 	}
 	if m.removeddaily_rollups != nil {
 		edges = append(edges, channelmonitor.EdgeDailyRollups)
+	}
+	if m.removedauthenticity_checks != nil {
+		edges = append(edges, channelmonitor.EdgeAuthenticityChecks)
 	}
 	return edges
 }
@@ -16428,18 +16710,27 @@ func (m *ChannelMonitorMutation) RemovedIDs(name string) []ent.Value {
 			ids = append(ids, id)
 		}
 		return ids
+	case channelmonitor.EdgeAuthenticityChecks:
+		ids := make([]ent.Value, 0, len(m.removedauthenticity_checks))
+		for id := range m.removedauthenticity_checks {
+			ids = append(ids, id)
+		}
+		return ids
 	}
 	return nil
 }
 
 // ClearedEdges returns all edge names that were cleared in this mutation.
 func (m *ChannelMonitorMutation) ClearedEdges() []string {
-	edges := make([]string, 0, 3)
+	edges := make([]string, 0, 4)
 	if m.clearedhistory {
 		edges = append(edges, channelmonitor.EdgeHistory)
 	}
 	if m.cleareddaily_rollups {
 		edges = append(edges, channelmonitor.EdgeDailyRollups)
+	}
+	if m.clearedauthenticity_checks {
+		edges = append(edges, channelmonitor.EdgeAuthenticityChecks)
 	}
 	if m.clearedrequest_template {
 		edges = append(edges, channelmonitor.EdgeRequestTemplate)
@@ -16455,6 +16746,8 @@ func (m *ChannelMonitorMutation) EdgeCleared(name string) bool {
 		return m.clearedhistory
 	case channelmonitor.EdgeDailyRollups:
 		return m.cleareddaily_rollups
+	case channelmonitor.EdgeAuthenticityChecks:
+		return m.clearedauthenticity_checks
 	case channelmonitor.EdgeRequestTemplate:
 		return m.clearedrequest_template
 	}
@@ -16482,11 +16775,1021 @@ func (m *ChannelMonitorMutation) ResetEdge(name string) error {
 	case channelmonitor.EdgeDailyRollups:
 		m.ResetDailyRollups()
 		return nil
+	case channelmonitor.EdgeAuthenticityChecks:
+		m.ResetAuthenticityChecks()
+		return nil
 	case channelmonitor.EdgeRequestTemplate:
 		m.ResetRequestTemplate()
 		return nil
 	}
 	return fmt.Errorf("unknown ChannelMonitor edge %s", name)
+}
+
+// ChannelMonitorAuthenticityCheckMutation represents an operation that mutates the ChannelMonitorAuthenticityCheck nodes in the graph.
+type ChannelMonitorAuthenticityCheckMutation struct {
+	config
+	op             Op
+	typ            string
+	id             *int64
+	created_at     *time.Time
+	updated_at     *time.Time
+	model          *string
+	verdict        *channelmonitorauthenticitycheck.Verdict
+	score          *int
+	addscore       *int
+	signals        *[]map[string]interface{}
+	appendsignals  []map[string]interface{}
+	latency_ms     *int
+	addlatency_ms  *int
+	cost           *float64
+	addcost        *float64
+	checked_at     *time.Time
+	clearedFields  map[string]struct{}
+	monitor        *int64
+	clearedmonitor bool
+	done           bool
+	oldValue       func(context.Context) (*ChannelMonitorAuthenticityCheck, error)
+	predicates     []predicate.ChannelMonitorAuthenticityCheck
+}
+
+var _ ent.Mutation = (*ChannelMonitorAuthenticityCheckMutation)(nil)
+
+// channelmonitorauthenticitycheckOption allows management of the mutation configuration using functional options.
+type channelmonitorauthenticitycheckOption func(*ChannelMonitorAuthenticityCheckMutation)
+
+// newChannelMonitorAuthenticityCheckMutation creates new mutation for the ChannelMonitorAuthenticityCheck entity.
+func newChannelMonitorAuthenticityCheckMutation(c config, op Op, opts ...channelmonitorauthenticitycheckOption) *ChannelMonitorAuthenticityCheckMutation {
+	m := &ChannelMonitorAuthenticityCheckMutation{
+		config:        c,
+		op:            op,
+		typ:           TypeChannelMonitorAuthenticityCheck,
+		clearedFields: make(map[string]struct{}),
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// withChannelMonitorAuthenticityCheckID sets the ID field of the mutation.
+func withChannelMonitorAuthenticityCheckID(id int64) channelmonitorauthenticitycheckOption {
+	return func(m *ChannelMonitorAuthenticityCheckMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *ChannelMonitorAuthenticityCheck
+		)
+		m.oldValue = func(ctx context.Context) (*ChannelMonitorAuthenticityCheck, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().ChannelMonitorAuthenticityCheck.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withChannelMonitorAuthenticityCheck sets the old ChannelMonitorAuthenticityCheck of the mutation.
+func withChannelMonitorAuthenticityCheck(node *ChannelMonitorAuthenticityCheck) channelmonitorauthenticitycheckOption {
+	return func(m *ChannelMonitorAuthenticityCheckMutation) {
+		m.oldValue = func(context.Context) (*ChannelMonitorAuthenticityCheck, error) {
+			return node, nil
+		}
+		m.id = &node.ID
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ChannelMonitorAuthenticityCheckMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ChannelMonitorAuthenticityCheckMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// ID returns the ID value in the mutation. Note that the ID is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ChannelMonitorAuthenticityCheckMutation) ID() (id int64, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// IDs queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) IDs(ctx context.Context) ([]int64, error) {
+	switch {
+	case m.op.Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.ID()
+		if exists {
+			return []int64{id}, nil
+		}
+		fallthrough
+	case m.op.Is(OpUpdate | OpDelete):
+		return m.Client().ChannelMonitorAuthenticityCheck.Query().Where(m.predicates...).IDs(ctx)
+	default:
+		return nil, fmt.Errorf("IDs is not allowed on %s operations", m.op)
+	}
+}
+
+// SetCreatedAt sets the "created_at" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetCreatedAt(t time.Time) {
+	m.created_at = &t
+}
+
+// CreatedAt returns the value of the "created_at" field in the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) CreatedAt() (r time.Time, exists bool) {
+	v := m.created_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCreatedAt returns the old "created_at" field's value of the ChannelMonitorAuthenticityCheck entity.
+// If the ChannelMonitorAuthenticityCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldCreatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCreatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCreatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCreatedAt: %w", err)
+	}
+	return oldValue.CreatedAt, nil
+}
+
+// ResetCreatedAt resets all changes to the "created_at" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetCreatedAt() {
+	m.created_at = nil
+}
+
+// SetUpdatedAt sets the "updated_at" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetUpdatedAt(t time.Time) {
+	m.updated_at = &t
+}
+
+// UpdatedAt returns the value of the "updated_at" field in the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) UpdatedAt() (r time.Time, exists bool) {
+	v := m.updated_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUpdatedAt returns the old "updated_at" field's value of the ChannelMonitorAuthenticityCheck entity.
+// If the ChannelMonitorAuthenticityCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldUpdatedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUpdatedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUpdatedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUpdatedAt: %w", err)
+	}
+	return oldValue.UpdatedAt, nil
+}
+
+// ResetUpdatedAt resets all changes to the "updated_at" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetUpdatedAt() {
+	m.updated_at = nil
+}
+
+// SetMonitorID sets the "monitor_id" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetMonitorID(i int64) {
+	m.monitor = &i
+}
+
+// MonitorID returns the value of the "monitor_id" field in the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) MonitorID() (r int64, exists bool) {
+	v := m.monitor
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldMonitorID returns the old "monitor_id" field's value of the ChannelMonitorAuthenticityCheck entity.
+// If the ChannelMonitorAuthenticityCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldMonitorID(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldMonitorID is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldMonitorID requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMonitorID: %w", err)
+	}
+	return oldValue.MonitorID, nil
+}
+
+// ResetMonitorID resets all changes to the "monitor_id" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetMonitorID() {
+	m.monitor = nil
+}
+
+// SetModel sets the "model" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetModel(s string) {
+	m.model = &s
+}
+
+// Model returns the value of the "model" field in the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) Model() (r string, exists bool) {
+	v := m.model
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldModel returns the old "model" field's value of the ChannelMonitorAuthenticityCheck entity.
+// If the ChannelMonitorAuthenticityCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldModel(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldModel is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldModel requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldModel: %w", err)
+	}
+	return oldValue.Model, nil
+}
+
+// ResetModel resets all changes to the "model" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetModel() {
+	m.model = nil
+}
+
+// SetVerdict sets the "verdict" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetVerdict(c channelmonitorauthenticitycheck.Verdict) {
+	m.verdict = &c
+}
+
+// Verdict returns the value of the "verdict" field in the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) Verdict() (r channelmonitorauthenticitycheck.Verdict, exists bool) {
+	v := m.verdict
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldVerdict returns the old "verdict" field's value of the ChannelMonitorAuthenticityCheck entity.
+// If the ChannelMonitorAuthenticityCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldVerdict(ctx context.Context) (v channelmonitorauthenticitycheck.Verdict, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldVerdict is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldVerdict requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVerdict: %w", err)
+	}
+	return oldValue.Verdict, nil
+}
+
+// ResetVerdict resets all changes to the "verdict" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetVerdict() {
+	m.verdict = nil
+}
+
+// SetScore sets the "score" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetScore(i int) {
+	m.score = &i
+	m.addscore = nil
+}
+
+// Score returns the value of the "score" field in the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) Score() (r int, exists bool) {
+	v := m.score
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldScore returns the old "score" field's value of the ChannelMonitorAuthenticityCheck entity.
+// If the ChannelMonitorAuthenticityCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldScore(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldScore is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldScore requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldScore: %w", err)
+	}
+	return oldValue.Score, nil
+}
+
+// AddScore adds i to the "score" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddScore(i int) {
+	if m.addscore != nil {
+		*m.addscore += i
+	} else {
+		m.addscore = &i
+	}
+}
+
+// AddedScore returns the value that was added to the "score" field in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddedScore() (r int, exists bool) {
+	v := m.addscore
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetScore resets all changes to the "score" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetScore() {
+	m.score = nil
+	m.addscore = nil
+}
+
+// SetSignals sets the "signals" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetSignals(value []map[string]interface{}) {
+	m.signals = &value
+	m.appendsignals = nil
+}
+
+// Signals returns the value of the "signals" field in the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) Signals() (r []map[string]interface{}, exists bool) {
+	v := m.signals
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSignals returns the old "signals" field's value of the ChannelMonitorAuthenticityCheck entity.
+// If the ChannelMonitorAuthenticityCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldSignals(ctx context.Context) (v []map[string]interface{}, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSignals is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSignals requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSignals: %w", err)
+	}
+	return oldValue.Signals, nil
+}
+
+// AppendSignals adds value to the "signals" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) AppendSignals(value []map[string]interface{}) {
+	m.appendsignals = append(m.appendsignals, value...)
+}
+
+// AppendedSignals returns the list of values that were appended to the "signals" field in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) AppendedSignals() ([]map[string]interface{}, bool) {
+	if len(m.appendsignals) == 0 {
+		return nil, false
+	}
+	return m.appendsignals, true
+}
+
+// ResetSignals resets all changes to the "signals" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetSignals() {
+	m.signals = nil
+	m.appendsignals = nil
+}
+
+// SetLatencyMs sets the "latency_ms" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetLatencyMs(i int) {
+	m.latency_ms = &i
+	m.addlatency_ms = nil
+}
+
+// LatencyMs returns the value of the "latency_ms" field in the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) LatencyMs() (r int, exists bool) {
+	v := m.latency_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldLatencyMs returns the old "latency_ms" field's value of the ChannelMonitorAuthenticityCheck entity.
+// If the ChannelMonitorAuthenticityCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldLatencyMs(ctx context.Context) (v *int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldLatencyMs is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldLatencyMs requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLatencyMs: %w", err)
+	}
+	return oldValue.LatencyMs, nil
+}
+
+// AddLatencyMs adds i to the "latency_ms" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddLatencyMs(i int) {
+	if m.addlatency_ms != nil {
+		*m.addlatency_ms += i
+	} else {
+		m.addlatency_ms = &i
+	}
+}
+
+// AddedLatencyMs returns the value that was added to the "latency_ms" field in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddedLatencyMs() (r int, exists bool) {
+	v := m.addlatency_ms
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLatencyMs clears the value of the "latency_ms" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ClearLatencyMs() {
+	m.latency_ms = nil
+	m.addlatency_ms = nil
+	m.clearedFields[channelmonitorauthenticitycheck.FieldLatencyMs] = struct{}{}
+}
+
+// LatencyMsCleared returns if the "latency_ms" field was cleared in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) LatencyMsCleared() bool {
+	_, ok := m.clearedFields[channelmonitorauthenticitycheck.FieldLatencyMs]
+	return ok
+}
+
+// ResetLatencyMs resets all changes to the "latency_ms" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetLatencyMs() {
+	m.latency_ms = nil
+	m.addlatency_ms = nil
+	delete(m.clearedFields, channelmonitorauthenticitycheck.FieldLatencyMs)
+}
+
+// SetCost sets the "cost" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetCost(f float64) {
+	m.cost = &f
+	m.addcost = nil
+}
+
+// Cost returns the value of the "cost" field in the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) Cost() (r float64, exists bool) {
+	v := m.cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCost returns the old "cost" field's value of the ChannelMonitorAuthenticityCheck entity.
+// If the ChannelMonitorAuthenticityCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldCost(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCost: %w", err)
+	}
+	return oldValue.Cost, nil
+}
+
+// AddCost adds f to the "cost" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddCost(f float64) {
+	if m.addcost != nil {
+		*m.addcost += f
+	} else {
+		m.addcost = &f
+	}
+}
+
+// AddedCost returns the value that was added to the "cost" field in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddedCost() (r float64, exists bool) {
+	v := m.addcost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCost resets all changes to the "cost" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetCost() {
+	m.cost = nil
+	m.addcost = nil
+}
+
+// SetCheckedAt sets the "checked_at" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetCheckedAt(t time.Time) {
+	m.checked_at = &t
+}
+
+// CheckedAt returns the value of the "checked_at" field in the mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) CheckedAt() (r time.Time, exists bool) {
+	v := m.checked_at
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCheckedAt returns the old "checked_at" field's value of the ChannelMonitorAuthenticityCheck entity.
+// If the ChannelMonitorAuthenticityCheck object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldCheckedAt(ctx context.Context) (v time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCheckedAt is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCheckedAt requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCheckedAt: %w", err)
+	}
+	return oldValue.CheckedAt, nil
+}
+
+// ResetCheckedAt resets all changes to the "checked_at" field.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetCheckedAt() {
+	m.checked_at = nil
+}
+
+// ClearMonitor clears the "monitor" edge to the ChannelMonitor entity.
+func (m *ChannelMonitorAuthenticityCheckMutation) ClearMonitor() {
+	m.clearedmonitor = true
+	m.clearedFields[channelmonitorauthenticitycheck.FieldMonitorID] = struct{}{}
+}
+
+// MonitorCleared reports if the "monitor" edge to the ChannelMonitor entity was cleared.
+func (m *ChannelMonitorAuthenticityCheckMutation) MonitorCleared() bool {
+	return m.clearedmonitor
+}
+
+// MonitorIDs returns the "monitor" edge IDs in the mutation.
+// Note that IDs always returns len(IDs) <= 1 for unique edges, and you should use
+// MonitorID instead. It exists only for internal usage by the builders.
+func (m *ChannelMonitorAuthenticityCheckMutation) MonitorIDs() (ids []int64) {
+	if id := m.monitor; id != nil {
+		ids = append(ids, *id)
+	}
+	return
+}
+
+// ResetMonitor resets all changes to the "monitor" edge.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetMonitor() {
+	m.monitor = nil
+	m.clearedmonitor = false
+}
+
+// Where appends a list predicates to the ChannelMonitorAuthenticityCheckMutation builder.
+func (m *ChannelMonitorAuthenticityCheckMutation) Where(ps ...predicate.ChannelMonitorAuthenticityCheck) {
+	m.predicates = append(m.predicates, ps...)
+}
+
+// WhereP appends storage-level predicates to the ChannelMonitorAuthenticityCheckMutation builder. Using this method,
+// users can use type-assertion to append predicates that do not depend on any generated package.
+func (m *ChannelMonitorAuthenticityCheckMutation) WhereP(ps ...func(*sql.Selector)) {
+	p := make([]predicate.ChannelMonitorAuthenticityCheck, len(ps))
+	for i := range ps {
+		p[i] = ps[i]
+	}
+	m.Where(p...)
+}
+
+// Op returns the operation name.
+func (m *ChannelMonitorAuthenticityCheckMutation) Op() Op {
+	return m.op
+}
+
+// SetOp allows setting the mutation operation.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetOp(op Op) {
+	m.op = op
+}
+
+// Type returns the node type of this mutation (ChannelMonitorAuthenticityCheck).
+func (m *ChannelMonitorAuthenticityCheckMutation) Type() string {
+	return m.typ
+}
+
+// Fields returns all fields that were changed during this mutation. Note that in
+// order to get all numeric fields that were incremented/decremented, call
+// AddedFields().
+func (m *ChannelMonitorAuthenticityCheckMutation) Fields() []string {
+	fields := make([]string, 0, 10)
+	if m.created_at != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldCreatedAt)
+	}
+	if m.updated_at != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldUpdatedAt)
+	}
+	if m.monitor != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldMonitorID)
+	}
+	if m.model != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldModel)
+	}
+	if m.verdict != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldVerdict)
+	}
+	if m.score != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldScore)
+	}
+	if m.signals != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldSignals)
+	}
+	if m.latency_ms != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldLatencyMs)
+	}
+	if m.cost != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldCost)
+	}
+	if m.checked_at != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldCheckedAt)
+	}
+	return fields
+}
+
+// Field returns the value of a field with the given name. The second boolean
+// return value indicates that this field was not set, or was not defined in the
+// schema.
+func (m *ChannelMonitorAuthenticityCheckMutation) Field(name string) (ent.Value, bool) {
+	switch name {
+	case channelmonitorauthenticitycheck.FieldCreatedAt:
+		return m.CreatedAt()
+	case channelmonitorauthenticitycheck.FieldUpdatedAt:
+		return m.UpdatedAt()
+	case channelmonitorauthenticitycheck.FieldMonitorID:
+		return m.MonitorID()
+	case channelmonitorauthenticitycheck.FieldModel:
+		return m.Model()
+	case channelmonitorauthenticitycheck.FieldVerdict:
+		return m.Verdict()
+	case channelmonitorauthenticitycheck.FieldScore:
+		return m.Score()
+	case channelmonitorauthenticitycheck.FieldSignals:
+		return m.Signals()
+	case channelmonitorauthenticitycheck.FieldLatencyMs:
+		return m.LatencyMs()
+	case channelmonitorauthenticitycheck.FieldCost:
+		return m.Cost()
+	case channelmonitorauthenticitycheck.FieldCheckedAt:
+		return m.CheckedAt()
+	}
+	return nil, false
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ChannelMonitorAuthenticityCheckMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case channelmonitorauthenticitycheck.FieldCreatedAt:
+		return m.OldCreatedAt(ctx)
+	case channelmonitorauthenticitycheck.FieldUpdatedAt:
+		return m.OldUpdatedAt(ctx)
+	case channelmonitorauthenticitycheck.FieldMonitorID:
+		return m.OldMonitorID(ctx)
+	case channelmonitorauthenticitycheck.FieldModel:
+		return m.OldModel(ctx)
+	case channelmonitorauthenticitycheck.FieldVerdict:
+		return m.OldVerdict(ctx)
+	case channelmonitorauthenticitycheck.FieldScore:
+		return m.OldScore(ctx)
+	case channelmonitorauthenticitycheck.FieldSignals:
+		return m.OldSignals(ctx)
+	case channelmonitorauthenticitycheck.FieldLatencyMs:
+		return m.OldLatencyMs(ctx)
+	case channelmonitorauthenticitycheck.FieldCost:
+		return m.OldCost(ctx)
+	case channelmonitorauthenticitycheck.FieldCheckedAt:
+		return m.OldCheckedAt(ctx)
+	}
+	return nil, fmt.Errorf("unknown ChannelMonitorAuthenticityCheck field %s", name)
+}
+
+// SetField sets the value of a field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChannelMonitorAuthenticityCheckMutation) SetField(name string, value ent.Value) error {
+	switch name {
+	case channelmonitorauthenticitycheck.FieldCreatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCreatedAt(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldUpdatedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUpdatedAt(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldMonitorID:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMonitorID(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldModel:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetModel(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldVerdict:
+		v, ok := value.(channelmonitorauthenticitycheck.Verdict)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetVerdict(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldScore:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetScore(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldSignals:
+		v, ok := value.([]map[string]interface{})
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSignals(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldLatencyMs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLatencyMs(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCost(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldCheckedAt:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCheckedAt(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChannelMonitorAuthenticityCheck field %s", name)
+}
+
+// AddedFields returns all numeric fields that were incremented/decremented during
+// this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddedFields() []string {
+	var fields []string
+	if m.addscore != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldScore)
+	}
+	if m.addlatency_ms != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldLatencyMs)
+	}
+	if m.addcost != nil {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldCost)
+	}
+	return fields
+}
+
+// AddedField returns the numeric value that was incremented/decremented on a field
+// with the given name. The second boolean return value indicates that this field
+// was not set, or was not defined in the schema.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddedField(name string) (ent.Value, bool) {
+	switch name {
+	case channelmonitorauthenticitycheck.FieldScore:
+		return m.AddedScore()
+	case channelmonitorauthenticitycheck.FieldLatencyMs:
+		return m.AddedLatencyMs()
+	case channelmonitorauthenticitycheck.FieldCost:
+		return m.AddedCost()
+	}
+	return nil, false
+}
+
+// AddField adds the value to the field with the given name. It returns an error if
+// the field is not defined in the schema, or if the type mismatched the field
+// type.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddField(name string, value ent.Value) error {
+	switch name {
+	case channelmonitorauthenticitycheck.FieldScore:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddScore(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldLatencyMs:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddLatencyMs(v)
+		return nil
+	case channelmonitorauthenticitycheck.FieldCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCost(v)
+		return nil
+	}
+	return fmt.Errorf("unknown ChannelMonitorAuthenticityCheck numeric field %s", name)
+}
+
+// ClearedFields returns all nullable fields that were cleared during this
+// mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) ClearedFields() []string {
+	var fields []string
+	if m.FieldCleared(channelmonitorauthenticitycheck.FieldLatencyMs) {
+		fields = append(fields, channelmonitorauthenticitycheck.FieldLatencyMs)
+	}
+	return fields
+}
+
+// FieldCleared returns a boolean indicating if a field with the given name was
+// cleared in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) FieldCleared(name string) bool {
+	_, ok := m.clearedFields[name]
+	return ok
+}
+
+// ClearField clears the value of the field with the given name. It returns an
+// error if the field is not defined in the schema.
+func (m *ChannelMonitorAuthenticityCheckMutation) ClearField(name string) error {
+	switch name {
+	case channelmonitorauthenticitycheck.FieldLatencyMs:
+		m.ClearLatencyMs()
+		return nil
+	}
+	return fmt.Errorf("unknown ChannelMonitorAuthenticityCheck nullable field %s", name)
+}
+
+// ResetField resets all changes in the mutation for the field with the given name.
+// It returns an error if the field is not defined in the schema.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetField(name string) error {
+	switch name {
+	case channelmonitorauthenticitycheck.FieldCreatedAt:
+		m.ResetCreatedAt()
+		return nil
+	case channelmonitorauthenticitycheck.FieldUpdatedAt:
+		m.ResetUpdatedAt()
+		return nil
+	case channelmonitorauthenticitycheck.FieldMonitorID:
+		m.ResetMonitorID()
+		return nil
+	case channelmonitorauthenticitycheck.FieldModel:
+		m.ResetModel()
+		return nil
+	case channelmonitorauthenticitycheck.FieldVerdict:
+		m.ResetVerdict()
+		return nil
+	case channelmonitorauthenticitycheck.FieldScore:
+		m.ResetScore()
+		return nil
+	case channelmonitorauthenticitycheck.FieldSignals:
+		m.ResetSignals()
+		return nil
+	case channelmonitorauthenticitycheck.FieldLatencyMs:
+		m.ResetLatencyMs()
+		return nil
+	case channelmonitorauthenticitycheck.FieldCost:
+		m.ResetCost()
+		return nil
+	case channelmonitorauthenticitycheck.FieldCheckedAt:
+		m.ResetCheckedAt()
+		return nil
+	}
+	return fmt.Errorf("unknown ChannelMonitorAuthenticityCheck field %s", name)
+}
+
+// AddedEdges returns all edge names that were set/added in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.monitor != nil {
+		edges = append(edges, channelmonitorauthenticitycheck.EdgeMonitor)
+	}
+	return edges
+}
+
+// AddedIDs returns all IDs (to other nodes) that were added for the given edge
+// name in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) AddedIDs(name string) []ent.Value {
+	switch name {
+	case channelmonitorauthenticitycheck.EdgeMonitor:
+		if id := m.monitor; id != nil {
+			return []ent.Value{*id}
+		}
+	}
+	return nil
+}
+
+// RemovedEdges returns all edge names that were removed in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) RemovedEdges() []string {
+	edges := make([]string, 0, 1)
+	return edges
+}
+
+// RemovedIDs returns all IDs (to other nodes) that were removed for the edge with
+// the given name in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) RemovedIDs(name string) []ent.Value {
+	return nil
+}
+
+// ClearedEdges returns all edge names that were cleared in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) ClearedEdges() []string {
+	edges := make([]string, 0, 1)
+	if m.clearedmonitor {
+		edges = append(edges, channelmonitorauthenticitycheck.EdgeMonitor)
+	}
+	return edges
+}
+
+// EdgeCleared returns a boolean which indicates if the edge with the given name
+// was cleared in this mutation.
+func (m *ChannelMonitorAuthenticityCheckMutation) EdgeCleared(name string) bool {
+	switch name {
+	case channelmonitorauthenticitycheck.EdgeMonitor:
+		return m.clearedmonitor
+	}
+	return false
+}
+
+// ClearEdge clears the value of the edge with the given name. It returns an error
+// if that edge is not defined in the schema.
+func (m *ChannelMonitorAuthenticityCheckMutation) ClearEdge(name string) error {
+	switch name {
+	case channelmonitorauthenticitycheck.EdgeMonitor:
+		m.ClearMonitor()
+		return nil
+	}
+	return fmt.Errorf("unknown ChannelMonitorAuthenticityCheck unique edge %s", name)
+}
+
+// ResetEdge resets all changes to the edge with the given name in this mutation.
+// It returns an error if the edge is not defined in the schema.
+func (m *ChannelMonitorAuthenticityCheckMutation) ResetEdge(name string) error {
+	switch name {
+	case channelmonitorauthenticitycheck.EdgeMonitor:
+		m.ResetMonitor()
+		return nil
+	}
+	return fmt.Errorf("unknown ChannelMonitorAuthenticityCheck edge %s", name)
 }
 
 // ChannelMonitorDailyRollupMutation represents an operation that mutates the ChannelMonitorDailyRollup nodes in the graph.
@@ -16517,6 +17820,12 @@ type ChannelMonitorDailyRollupMutation struct {
 	addsum_ping_latency_ms *int64
 	count_ping_latency     *int
 	addcount_ping_latency  *int
+	sum_input_tokens       *int64
+	addsum_input_tokens    *int64
+	sum_output_tokens      *int64
+	addsum_output_tokens   *int64
+	sum_cost               *float64
+	addsum_cost            *float64
 	computed_at            *time.Time
 	clearedFields          map[string]struct{}
 	monitor                *int64
@@ -17292,6 +18601,174 @@ func (m *ChannelMonitorDailyRollupMutation) ResetCountPingLatency() {
 	m.addcount_ping_latency = nil
 }
 
+// SetSumInputTokens sets the "sum_input_tokens" field.
+func (m *ChannelMonitorDailyRollupMutation) SetSumInputTokens(i int64) {
+	m.sum_input_tokens = &i
+	m.addsum_input_tokens = nil
+}
+
+// SumInputTokens returns the value of the "sum_input_tokens" field in the mutation.
+func (m *ChannelMonitorDailyRollupMutation) SumInputTokens() (r int64, exists bool) {
+	v := m.sum_input_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSumInputTokens returns the old "sum_input_tokens" field's value of the ChannelMonitorDailyRollup entity.
+// If the ChannelMonitorDailyRollup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorDailyRollupMutation) OldSumInputTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSumInputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSumInputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSumInputTokens: %w", err)
+	}
+	return oldValue.SumInputTokens, nil
+}
+
+// AddSumInputTokens adds i to the "sum_input_tokens" field.
+func (m *ChannelMonitorDailyRollupMutation) AddSumInputTokens(i int64) {
+	if m.addsum_input_tokens != nil {
+		*m.addsum_input_tokens += i
+	} else {
+		m.addsum_input_tokens = &i
+	}
+}
+
+// AddedSumInputTokens returns the value that was added to the "sum_input_tokens" field in this mutation.
+func (m *ChannelMonitorDailyRollupMutation) AddedSumInputTokens() (r int64, exists bool) {
+	v := m.addsum_input_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSumInputTokens resets all changes to the "sum_input_tokens" field.
+func (m *ChannelMonitorDailyRollupMutation) ResetSumInputTokens() {
+	m.sum_input_tokens = nil
+	m.addsum_input_tokens = nil
+}
+
+// SetSumOutputTokens sets the "sum_output_tokens" field.
+func (m *ChannelMonitorDailyRollupMutation) SetSumOutputTokens(i int64) {
+	m.sum_output_tokens = &i
+	m.addsum_output_tokens = nil
+}
+
+// SumOutputTokens returns the value of the "sum_output_tokens" field in the mutation.
+func (m *ChannelMonitorDailyRollupMutation) SumOutputTokens() (r int64, exists bool) {
+	v := m.sum_output_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSumOutputTokens returns the old "sum_output_tokens" field's value of the ChannelMonitorDailyRollup entity.
+// If the ChannelMonitorDailyRollup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorDailyRollupMutation) OldSumOutputTokens(ctx context.Context) (v int64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSumOutputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSumOutputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSumOutputTokens: %w", err)
+	}
+	return oldValue.SumOutputTokens, nil
+}
+
+// AddSumOutputTokens adds i to the "sum_output_tokens" field.
+func (m *ChannelMonitorDailyRollupMutation) AddSumOutputTokens(i int64) {
+	if m.addsum_output_tokens != nil {
+		*m.addsum_output_tokens += i
+	} else {
+		m.addsum_output_tokens = &i
+	}
+}
+
+// AddedSumOutputTokens returns the value that was added to the "sum_output_tokens" field in this mutation.
+func (m *ChannelMonitorDailyRollupMutation) AddedSumOutputTokens() (r int64, exists bool) {
+	v := m.addsum_output_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSumOutputTokens resets all changes to the "sum_output_tokens" field.
+func (m *ChannelMonitorDailyRollupMutation) ResetSumOutputTokens() {
+	m.sum_output_tokens = nil
+	m.addsum_output_tokens = nil
+}
+
+// SetSumCost sets the "sum_cost" field.
+func (m *ChannelMonitorDailyRollupMutation) SetSumCost(f float64) {
+	m.sum_cost = &f
+	m.addsum_cost = nil
+}
+
+// SumCost returns the value of the "sum_cost" field in the mutation.
+func (m *ChannelMonitorDailyRollupMutation) SumCost() (r float64, exists bool) {
+	v := m.sum_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldSumCost returns the old "sum_cost" field's value of the ChannelMonitorDailyRollup entity.
+// If the ChannelMonitorDailyRollup object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorDailyRollupMutation) OldSumCost(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldSumCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldSumCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSumCost: %w", err)
+	}
+	return oldValue.SumCost, nil
+}
+
+// AddSumCost adds f to the "sum_cost" field.
+func (m *ChannelMonitorDailyRollupMutation) AddSumCost(f float64) {
+	if m.addsum_cost != nil {
+		*m.addsum_cost += f
+	} else {
+		m.addsum_cost = &f
+	}
+}
+
+// AddedSumCost returns the value that was added to the "sum_cost" field in this mutation.
+func (m *ChannelMonitorDailyRollupMutation) AddedSumCost() (r float64, exists bool) {
+	v := m.addsum_cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetSumCost resets all changes to the "sum_cost" field.
+func (m *ChannelMonitorDailyRollupMutation) ResetSumCost() {
+	m.sum_cost = nil
+	m.addsum_cost = nil
+}
+
 // SetComputedAt sets the "computed_at" field.
 func (m *ChannelMonitorDailyRollupMutation) SetComputedAt(t time.Time) {
 	m.computed_at = &t
@@ -17389,7 +18866,7 @@ func (m *ChannelMonitorDailyRollupMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ChannelMonitorDailyRollupMutation) Fields() []string {
-	fields := make([]string, 0, 14)
+	fields := make([]string, 0, 17)
 	if m.monitor != nil {
 		fields = append(fields, channelmonitordailyrollup.FieldMonitorID)
 	}
@@ -17429,6 +18906,15 @@ func (m *ChannelMonitorDailyRollupMutation) Fields() []string {
 	if m.count_ping_latency != nil {
 		fields = append(fields, channelmonitordailyrollup.FieldCountPingLatency)
 	}
+	if m.sum_input_tokens != nil {
+		fields = append(fields, channelmonitordailyrollup.FieldSumInputTokens)
+	}
+	if m.sum_output_tokens != nil {
+		fields = append(fields, channelmonitordailyrollup.FieldSumOutputTokens)
+	}
+	if m.sum_cost != nil {
+		fields = append(fields, channelmonitordailyrollup.FieldSumCost)
+	}
 	if m.computed_at != nil {
 		fields = append(fields, channelmonitordailyrollup.FieldComputedAt)
 	}
@@ -17466,6 +18952,12 @@ func (m *ChannelMonitorDailyRollupMutation) Field(name string) (ent.Value, bool)
 		return m.SumPingLatencyMs()
 	case channelmonitordailyrollup.FieldCountPingLatency:
 		return m.CountPingLatency()
+	case channelmonitordailyrollup.FieldSumInputTokens:
+		return m.SumInputTokens()
+	case channelmonitordailyrollup.FieldSumOutputTokens:
+		return m.SumOutputTokens()
+	case channelmonitordailyrollup.FieldSumCost:
+		return m.SumCost()
 	case channelmonitordailyrollup.FieldComputedAt:
 		return m.ComputedAt()
 	}
@@ -17503,6 +18995,12 @@ func (m *ChannelMonitorDailyRollupMutation) OldField(ctx context.Context, name s
 		return m.OldSumPingLatencyMs(ctx)
 	case channelmonitordailyrollup.FieldCountPingLatency:
 		return m.OldCountPingLatency(ctx)
+	case channelmonitordailyrollup.FieldSumInputTokens:
+		return m.OldSumInputTokens(ctx)
+	case channelmonitordailyrollup.FieldSumOutputTokens:
+		return m.OldSumOutputTokens(ctx)
+	case channelmonitordailyrollup.FieldSumCost:
+		return m.OldSumCost(ctx)
 	case channelmonitordailyrollup.FieldComputedAt:
 		return m.OldComputedAt(ctx)
 	}
@@ -17605,6 +19103,27 @@ func (m *ChannelMonitorDailyRollupMutation) SetField(name string, value ent.Valu
 		}
 		m.SetCountPingLatency(v)
 		return nil
+	case channelmonitordailyrollup.FieldSumInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSumInputTokens(v)
+		return nil
+	case channelmonitordailyrollup.FieldSumOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSumOutputTokens(v)
+		return nil
+	case channelmonitordailyrollup.FieldSumCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetSumCost(v)
+		return nil
 	case channelmonitordailyrollup.FieldComputedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -17650,6 +19169,15 @@ func (m *ChannelMonitorDailyRollupMutation) AddedFields() []string {
 	if m.addcount_ping_latency != nil {
 		fields = append(fields, channelmonitordailyrollup.FieldCountPingLatency)
 	}
+	if m.addsum_input_tokens != nil {
+		fields = append(fields, channelmonitordailyrollup.FieldSumInputTokens)
+	}
+	if m.addsum_output_tokens != nil {
+		fields = append(fields, channelmonitordailyrollup.FieldSumOutputTokens)
+	}
+	if m.addsum_cost != nil {
+		fields = append(fields, channelmonitordailyrollup.FieldSumCost)
+	}
 	return fields
 }
 
@@ -17678,6 +19206,12 @@ func (m *ChannelMonitorDailyRollupMutation) AddedField(name string) (ent.Value, 
 		return m.AddedSumPingLatencyMs()
 	case channelmonitordailyrollup.FieldCountPingLatency:
 		return m.AddedCountPingLatency()
+	case channelmonitordailyrollup.FieldSumInputTokens:
+		return m.AddedSumInputTokens()
+	case channelmonitordailyrollup.FieldSumOutputTokens:
+		return m.AddedSumOutputTokens()
+	case channelmonitordailyrollup.FieldSumCost:
+		return m.AddedSumCost()
 	}
 	return nil, false
 }
@@ -17757,6 +19291,27 @@ func (m *ChannelMonitorDailyRollupMutation) AddField(name string, value ent.Valu
 		}
 		m.AddCountPingLatency(v)
 		return nil
+	case channelmonitordailyrollup.FieldSumInputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSumInputTokens(v)
+		return nil
+	case channelmonitordailyrollup.FieldSumOutputTokens:
+		v, ok := value.(int64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSumOutputTokens(v)
+		return nil
+	case channelmonitordailyrollup.FieldSumCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddSumCost(v)
+		return nil
 	}
 	return fmt.Errorf("unknown ChannelMonitorDailyRollup numeric field %s", name)
 }
@@ -17822,6 +19377,15 @@ func (m *ChannelMonitorDailyRollupMutation) ResetField(name string) error {
 		return nil
 	case channelmonitordailyrollup.FieldCountPingLatency:
 		m.ResetCountPingLatency()
+		return nil
+	case channelmonitordailyrollup.FieldSumInputTokens:
+		m.ResetSumInputTokens()
+		return nil
+	case channelmonitordailyrollup.FieldSumOutputTokens:
+		m.ResetSumOutputTokens()
+		return nil
+	case channelmonitordailyrollup.FieldSumCost:
+		m.ResetSumCost()
 		return nil
 	case channelmonitordailyrollup.FieldComputedAt:
 		m.ResetComputedAt()
@@ -17907,24 +19471,34 @@ func (m *ChannelMonitorDailyRollupMutation) ResetEdge(name string) error {
 // ChannelMonitorHistoryMutation represents an operation that mutates the ChannelMonitorHistory nodes in the graph.
 type ChannelMonitorHistoryMutation struct {
 	config
-	op                 Op
-	typ                string
-	id                 *int64
-	model              *string
-	status             *channelmonitorhistory.Status
-	latency_ms         *int
-	addlatency_ms      *int
-	ping_latency_ms    *int
-	addping_latency_ms *int
-	message            *string
-	quota              **domain.MonitorQuotaSnapshot
-	checked_at         *time.Time
-	clearedFields      map[string]struct{}
-	monitor            *int64
-	clearedmonitor     bool
-	done               bool
-	oldValue           func(context.Context) (*ChannelMonitorHistory, error)
-	predicates         []predicate.ChannelMonitorHistory
+	op                       Op
+	typ                      string
+	id                       *int64
+	model                    *string
+	status                   *channelmonitorhistory.Status
+	latency_ms               *int
+	addlatency_ms            *int
+	ping_latency_ms          *int
+	addping_latency_ms       *int
+	message                  *string
+	quota                    **domain.MonitorQuotaSnapshot
+	input_tokens             *int
+	addinput_tokens          *int
+	output_tokens            *int
+	addoutput_tokens         *int
+	cache_creation_tokens    *int
+	addcache_creation_tokens *int
+	cache_read_tokens        *int
+	addcache_read_tokens     *int
+	cost                     *float64
+	addcost                  *float64
+	checked_at               *time.Time
+	clearedFields            map[string]struct{}
+	monitor                  *int64
+	clearedmonitor           bool
+	done                     bool
+	oldValue                 func(context.Context) (*ChannelMonitorHistory, error)
+	predicates               []predicate.ChannelMonitorHistory
 }
 
 var _ ent.Mutation = (*ChannelMonitorHistoryMutation)(nil)
@@ -18371,6 +19945,286 @@ func (m *ChannelMonitorHistoryMutation) ResetQuota() {
 	delete(m.clearedFields, channelmonitorhistory.FieldQuota)
 }
 
+// SetInputTokens sets the "input_tokens" field.
+func (m *ChannelMonitorHistoryMutation) SetInputTokens(i int) {
+	m.input_tokens = &i
+	m.addinput_tokens = nil
+}
+
+// InputTokens returns the value of the "input_tokens" field in the mutation.
+func (m *ChannelMonitorHistoryMutation) InputTokens() (r int, exists bool) {
+	v := m.input_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldInputTokens returns the old "input_tokens" field's value of the ChannelMonitorHistory entity.
+// If the ChannelMonitorHistory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorHistoryMutation) OldInputTokens(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldInputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldInputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInputTokens: %w", err)
+	}
+	return oldValue.InputTokens, nil
+}
+
+// AddInputTokens adds i to the "input_tokens" field.
+func (m *ChannelMonitorHistoryMutation) AddInputTokens(i int) {
+	if m.addinput_tokens != nil {
+		*m.addinput_tokens += i
+	} else {
+		m.addinput_tokens = &i
+	}
+}
+
+// AddedInputTokens returns the value that was added to the "input_tokens" field in this mutation.
+func (m *ChannelMonitorHistoryMutation) AddedInputTokens() (r int, exists bool) {
+	v := m.addinput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetInputTokens resets all changes to the "input_tokens" field.
+func (m *ChannelMonitorHistoryMutation) ResetInputTokens() {
+	m.input_tokens = nil
+	m.addinput_tokens = nil
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (m *ChannelMonitorHistoryMutation) SetOutputTokens(i int) {
+	m.output_tokens = &i
+	m.addoutput_tokens = nil
+}
+
+// OutputTokens returns the value of the "output_tokens" field in the mutation.
+func (m *ChannelMonitorHistoryMutation) OutputTokens() (r int, exists bool) {
+	v := m.output_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldOutputTokens returns the old "output_tokens" field's value of the ChannelMonitorHistory entity.
+// If the ChannelMonitorHistory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorHistoryMutation) OldOutputTokens(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldOutputTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldOutputTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldOutputTokens: %w", err)
+	}
+	return oldValue.OutputTokens, nil
+}
+
+// AddOutputTokens adds i to the "output_tokens" field.
+func (m *ChannelMonitorHistoryMutation) AddOutputTokens(i int) {
+	if m.addoutput_tokens != nil {
+		*m.addoutput_tokens += i
+	} else {
+		m.addoutput_tokens = &i
+	}
+}
+
+// AddedOutputTokens returns the value that was added to the "output_tokens" field in this mutation.
+func (m *ChannelMonitorHistoryMutation) AddedOutputTokens() (r int, exists bool) {
+	v := m.addoutput_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetOutputTokens resets all changes to the "output_tokens" field.
+func (m *ChannelMonitorHistoryMutation) ResetOutputTokens() {
+	m.output_tokens = nil
+	m.addoutput_tokens = nil
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (m *ChannelMonitorHistoryMutation) SetCacheCreationTokens(i int) {
+	m.cache_creation_tokens = &i
+	m.addcache_creation_tokens = nil
+}
+
+// CacheCreationTokens returns the value of the "cache_creation_tokens" field in the mutation.
+func (m *ChannelMonitorHistoryMutation) CacheCreationTokens() (r int, exists bool) {
+	v := m.cache_creation_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCacheCreationTokens returns the old "cache_creation_tokens" field's value of the ChannelMonitorHistory entity.
+// If the ChannelMonitorHistory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorHistoryMutation) OldCacheCreationTokens(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCacheCreationTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCacheCreationTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCacheCreationTokens: %w", err)
+	}
+	return oldValue.CacheCreationTokens, nil
+}
+
+// AddCacheCreationTokens adds i to the "cache_creation_tokens" field.
+func (m *ChannelMonitorHistoryMutation) AddCacheCreationTokens(i int) {
+	if m.addcache_creation_tokens != nil {
+		*m.addcache_creation_tokens += i
+	} else {
+		m.addcache_creation_tokens = &i
+	}
+}
+
+// AddedCacheCreationTokens returns the value that was added to the "cache_creation_tokens" field in this mutation.
+func (m *ChannelMonitorHistoryMutation) AddedCacheCreationTokens() (r int, exists bool) {
+	v := m.addcache_creation_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCacheCreationTokens resets all changes to the "cache_creation_tokens" field.
+func (m *ChannelMonitorHistoryMutation) ResetCacheCreationTokens() {
+	m.cache_creation_tokens = nil
+	m.addcache_creation_tokens = nil
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (m *ChannelMonitorHistoryMutation) SetCacheReadTokens(i int) {
+	m.cache_read_tokens = &i
+	m.addcache_read_tokens = nil
+}
+
+// CacheReadTokens returns the value of the "cache_read_tokens" field in the mutation.
+func (m *ChannelMonitorHistoryMutation) CacheReadTokens() (r int, exists bool) {
+	v := m.cache_read_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCacheReadTokens returns the old "cache_read_tokens" field's value of the ChannelMonitorHistory entity.
+// If the ChannelMonitorHistory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorHistoryMutation) OldCacheReadTokens(ctx context.Context) (v int, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCacheReadTokens is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCacheReadTokens requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCacheReadTokens: %w", err)
+	}
+	return oldValue.CacheReadTokens, nil
+}
+
+// AddCacheReadTokens adds i to the "cache_read_tokens" field.
+func (m *ChannelMonitorHistoryMutation) AddCacheReadTokens(i int) {
+	if m.addcache_read_tokens != nil {
+		*m.addcache_read_tokens += i
+	} else {
+		m.addcache_read_tokens = &i
+	}
+}
+
+// AddedCacheReadTokens returns the value that was added to the "cache_read_tokens" field in this mutation.
+func (m *ChannelMonitorHistoryMutation) AddedCacheReadTokens() (r int, exists bool) {
+	v := m.addcache_read_tokens
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCacheReadTokens resets all changes to the "cache_read_tokens" field.
+func (m *ChannelMonitorHistoryMutation) ResetCacheReadTokens() {
+	m.cache_read_tokens = nil
+	m.addcache_read_tokens = nil
+}
+
+// SetCost sets the "cost" field.
+func (m *ChannelMonitorHistoryMutation) SetCost(f float64) {
+	m.cost = &f
+	m.addcost = nil
+}
+
+// Cost returns the value of the "cost" field in the mutation.
+func (m *ChannelMonitorHistoryMutation) Cost() (r float64, exists bool) {
+	v := m.cost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldCost returns the old "cost" field's value of the ChannelMonitorHistory entity.
+// If the ChannelMonitorHistory object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ChannelMonitorHistoryMutation) OldCost(ctx context.Context) (v float64, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldCost is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldCost requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCost: %w", err)
+	}
+	return oldValue.Cost, nil
+}
+
+// AddCost adds f to the "cost" field.
+func (m *ChannelMonitorHistoryMutation) AddCost(f float64) {
+	if m.addcost != nil {
+		*m.addcost += f
+	} else {
+		m.addcost = &f
+	}
+}
+
+// AddedCost returns the value that was added to the "cost" field in this mutation.
+func (m *ChannelMonitorHistoryMutation) AddedCost() (r float64, exists bool) {
+	v := m.addcost
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ResetCost resets all changes to the "cost" field.
+func (m *ChannelMonitorHistoryMutation) ResetCost() {
+	m.cost = nil
+	m.addcost = nil
+}
+
 // SetCheckedAt sets the "checked_at" field.
 func (m *ChannelMonitorHistoryMutation) SetCheckedAt(t time.Time) {
 	m.checked_at = &t
@@ -18468,7 +20322,7 @@ func (m *ChannelMonitorHistoryMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *ChannelMonitorHistoryMutation) Fields() []string {
-	fields := make([]string, 0, 8)
+	fields := make([]string, 0, 13)
 	if m.monitor != nil {
 		fields = append(fields, channelmonitorhistory.FieldMonitorID)
 	}
@@ -18489,6 +20343,21 @@ func (m *ChannelMonitorHistoryMutation) Fields() []string {
 	}
 	if m.quota != nil {
 		fields = append(fields, channelmonitorhistory.FieldQuota)
+	}
+	if m.input_tokens != nil {
+		fields = append(fields, channelmonitorhistory.FieldInputTokens)
+	}
+	if m.output_tokens != nil {
+		fields = append(fields, channelmonitorhistory.FieldOutputTokens)
+	}
+	if m.cache_creation_tokens != nil {
+		fields = append(fields, channelmonitorhistory.FieldCacheCreationTokens)
+	}
+	if m.cache_read_tokens != nil {
+		fields = append(fields, channelmonitorhistory.FieldCacheReadTokens)
+	}
+	if m.cost != nil {
+		fields = append(fields, channelmonitorhistory.FieldCost)
 	}
 	if m.checked_at != nil {
 		fields = append(fields, channelmonitorhistory.FieldCheckedAt)
@@ -18515,6 +20384,16 @@ func (m *ChannelMonitorHistoryMutation) Field(name string) (ent.Value, bool) {
 		return m.Message()
 	case channelmonitorhistory.FieldQuota:
 		return m.Quota()
+	case channelmonitorhistory.FieldInputTokens:
+		return m.InputTokens()
+	case channelmonitorhistory.FieldOutputTokens:
+		return m.OutputTokens()
+	case channelmonitorhistory.FieldCacheCreationTokens:
+		return m.CacheCreationTokens()
+	case channelmonitorhistory.FieldCacheReadTokens:
+		return m.CacheReadTokens()
+	case channelmonitorhistory.FieldCost:
+		return m.Cost()
 	case channelmonitorhistory.FieldCheckedAt:
 		return m.CheckedAt()
 	}
@@ -18540,6 +20419,16 @@ func (m *ChannelMonitorHistoryMutation) OldField(ctx context.Context, name strin
 		return m.OldMessage(ctx)
 	case channelmonitorhistory.FieldQuota:
 		return m.OldQuota(ctx)
+	case channelmonitorhistory.FieldInputTokens:
+		return m.OldInputTokens(ctx)
+	case channelmonitorhistory.FieldOutputTokens:
+		return m.OldOutputTokens(ctx)
+	case channelmonitorhistory.FieldCacheCreationTokens:
+		return m.OldCacheCreationTokens(ctx)
+	case channelmonitorhistory.FieldCacheReadTokens:
+		return m.OldCacheReadTokens(ctx)
+	case channelmonitorhistory.FieldCost:
+		return m.OldCost(ctx)
 	case channelmonitorhistory.FieldCheckedAt:
 		return m.OldCheckedAt(ctx)
 	}
@@ -18600,6 +20489,41 @@ func (m *ChannelMonitorHistoryMutation) SetField(name string, value ent.Value) e
 		}
 		m.SetQuota(v)
 		return nil
+	case channelmonitorhistory.FieldInputTokens:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInputTokens(v)
+		return nil
+	case channelmonitorhistory.FieldOutputTokens:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetOutputTokens(v)
+		return nil
+	case channelmonitorhistory.FieldCacheCreationTokens:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCacheCreationTokens(v)
+		return nil
+	case channelmonitorhistory.FieldCacheReadTokens:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCacheReadTokens(v)
+		return nil
+	case channelmonitorhistory.FieldCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetCost(v)
+		return nil
 	case channelmonitorhistory.FieldCheckedAt:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -18621,6 +20545,21 @@ func (m *ChannelMonitorHistoryMutation) AddedFields() []string {
 	if m.addping_latency_ms != nil {
 		fields = append(fields, channelmonitorhistory.FieldPingLatencyMs)
 	}
+	if m.addinput_tokens != nil {
+		fields = append(fields, channelmonitorhistory.FieldInputTokens)
+	}
+	if m.addoutput_tokens != nil {
+		fields = append(fields, channelmonitorhistory.FieldOutputTokens)
+	}
+	if m.addcache_creation_tokens != nil {
+		fields = append(fields, channelmonitorhistory.FieldCacheCreationTokens)
+	}
+	if m.addcache_read_tokens != nil {
+		fields = append(fields, channelmonitorhistory.FieldCacheReadTokens)
+	}
+	if m.addcost != nil {
+		fields = append(fields, channelmonitorhistory.FieldCost)
+	}
 	return fields
 }
 
@@ -18633,6 +20572,16 @@ func (m *ChannelMonitorHistoryMutation) AddedField(name string) (ent.Value, bool
 		return m.AddedLatencyMs()
 	case channelmonitorhistory.FieldPingLatencyMs:
 		return m.AddedPingLatencyMs()
+	case channelmonitorhistory.FieldInputTokens:
+		return m.AddedInputTokens()
+	case channelmonitorhistory.FieldOutputTokens:
+		return m.AddedOutputTokens()
+	case channelmonitorhistory.FieldCacheCreationTokens:
+		return m.AddedCacheCreationTokens()
+	case channelmonitorhistory.FieldCacheReadTokens:
+		return m.AddedCacheReadTokens()
+	case channelmonitorhistory.FieldCost:
+		return m.AddedCost()
 	}
 	return nil, false
 }
@@ -18655,6 +20604,41 @@ func (m *ChannelMonitorHistoryMutation) AddField(name string, value ent.Value) e
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddPingLatencyMs(v)
+		return nil
+	case channelmonitorhistory.FieldInputTokens:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddInputTokens(v)
+		return nil
+	case channelmonitorhistory.FieldOutputTokens:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddOutputTokens(v)
+		return nil
+	case channelmonitorhistory.FieldCacheCreationTokens:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCacheCreationTokens(v)
+		return nil
+	case channelmonitorhistory.FieldCacheReadTokens:
+		v, ok := value.(int)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCacheReadTokens(v)
+		return nil
+	case channelmonitorhistory.FieldCost:
+		v, ok := value.(float64)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddCost(v)
 		return nil
 	}
 	return fmt.Errorf("unknown ChannelMonitorHistory numeric field %s", name)
@@ -18730,6 +20714,21 @@ func (m *ChannelMonitorHistoryMutation) ResetField(name string) error {
 		return nil
 	case channelmonitorhistory.FieldQuota:
 		m.ResetQuota()
+		return nil
+	case channelmonitorhistory.FieldInputTokens:
+		m.ResetInputTokens()
+		return nil
+	case channelmonitorhistory.FieldOutputTokens:
+		m.ResetOutputTokens()
+		return nil
+	case channelmonitorhistory.FieldCacheCreationTokens:
+		m.ResetCacheCreationTokens()
+		return nil
+	case channelmonitorhistory.FieldCacheReadTokens:
+		m.ResetCacheReadTokens()
+		return nil
+	case channelmonitorhistory.FieldCost:
+		m.ResetCost()
 		return nil
 	case channelmonitorhistory.FieldCheckedAt:
 		m.ResetCheckedAt()

@@ -52,6 +52,7 @@ func (h *ChannelMonitorUserHandler) quotaVisible(c *gin.Context) bool {
 // --- Response ---
 
 type channelMonitorUserListItem struct {
+	Capability           *service.MonitorCapabilitySummary    `json:"capability,omitempty"`
 	ID                   int64                                `json:"id"`
 	Name                 string                               `json:"name"`
 	Provider             string                               `json:"provider"`
@@ -168,9 +169,14 @@ func (h *ChannelMonitorUserHandler) List(c *gin.Context) {
 		return
 	}
 	includeQuota := h.quotaVisible(c)
+	includeCapability := h.settingService != nil && h.settingService.GetChannelMonitorRuntime(c.Request.Context()).ShowAuthenticity
 	items := make([]channelMonitorUserListItem, 0, len(views))
 	for _, v := range views {
-		items = append(items, userMonitorViewToItem(v, includeQuota))
+		item := userMonitorViewToItem(v, includeQuota)
+		if includeCapability {
+			item.Capability = v.Capability
+		}
+		items = append(items, item)
 	}
 	response.Success(c, gin.H{"items": items})
 }

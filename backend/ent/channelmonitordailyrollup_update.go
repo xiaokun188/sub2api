@@ -281,6 +281,69 @@ func (_u *ChannelMonitorDailyRollupUpdate) AddCountPingLatency(v int) *ChannelMo
 	return _u
 }
 
+// SetSumInputTokens sets the "sum_input_tokens" field.
+func (_u *ChannelMonitorDailyRollupUpdate) SetSumInputTokens(v int64) *ChannelMonitorDailyRollupUpdate {
+	_u.mutation.ResetSumInputTokens()
+	_u.mutation.SetSumInputTokens(v)
+	return _u
+}
+
+// SetNillableSumInputTokens sets the "sum_input_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorDailyRollupUpdate) SetNillableSumInputTokens(v *int64) *ChannelMonitorDailyRollupUpdate {
+	if v != nil {
+		_u.SetSumInputTokens(*v)
+	}
+	return _u
+}
+
+// AddSumInputTokens adds value to the "sum_input_tokens" field.
+func (_u *ChannelMonitorDailyRollupUpdate) AddSumInputTokens(v int64) *ChannelMonitorDailyRollupUpdate {
+	_u.mutation.AddSumInputTokens(v)
+	return _u
+}
+
+// SetSumOutputTokens sets the "sum_output_tokens" field.
+func (_u *ChannelMonitorDailyRollupUpdate) SetSumOutputTokens(v int64) *ChannelMonitorDailyRollupUpdate {
+	_u.mutation.ResetSumOutputTokens()
+	_u.mutation.SetSumOutputTokens(v)
+	return _u
+}
+
+// SetNillableSumOutputTokens sets the "sum_output_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorDailyRollupUpdate) SetNillableSumOutputTokens(v *int64) *ChannelMonitorDailyRollupUpdate {
+	if v != nil {
+		_u.SetSumOutputTokens(*v)
+	}
+	return _u
+}
+
+// AddSumOutputTokens adds value to the "sum_output_tokens" field.
+func (_u *ChannelMonitorDailyRollupUpdate) AddSumOutputTokens(v int64) *ChannelMonitorDailyRollupUpdate {
+	_u.mutation.AddSumOutputTokens(v)
+	return _u
+}
+
+// SetSumCost sets the "sum_cost" field.
+func (_u *ChannelMonitorDailyRollupUpdate) SetSumCost(v float64) *ChannelMonitorDailyRollupUpdate {
+	_u.mutation.ResetSumCost()
+	_u.mutation.SetSumCost(v)
+	return _u
+}
+
+// SetNillableSumCost sets the "sum_cost" field if the given value is not nil.
+func (_u *ChannelMonitorDailyRollupUpdate) SetNillableSumCost(v *float64) *ChannelMonitorDailyRollupUpdate {
+	if v != nil {
+		_u.SetSumCost(*v)
+	}
+	return _u
+}
+
+// AddSumCost adds value to the "sum_cost" field.
+func (_u *ChannelMonitorDailyRollupUpdate) AddSumCost(v float64) *ChannelMonitorDailyRollupUpdate {
+	_u.mutation.AddSumCost(v)
+	return _u
+}
+
 // SetComputedAt sets the "computed_at" field.
 func (_u *ChannelMonitorDailyRollupUpdate) SetComputedAt(v time.Time) *ChannelMonitorDailyRollupUpdate {
 	_u.mutation.SetComputedAt(v)
@@ -429,6 +492,24 @@ func (_u *ChannelMonitorDailyRollupUpdate) sqlSave(ctx context.Context) (_node i
 	}
 	if value, ok := _u.mutation.AddedCountPingLatency(); ok {
 		_spec.AddField(channelmonitordailyrollup.FieldCountPingLatency, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.SumInputTokens(); ok {
+		_spec.SetField(channelmonitordailyrollup.FieldSumInputTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSumInputTokens(); ok {
+		_spec.AddField(channelmonitordailyrollup.FieldSumInputTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.SumOutputTokens(); ok {
+		_spec.SetField(channelmonitordailyrollup.FieldSumOutputTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSumOutputTokens(); ok {
+		_spec.AddField(channelmonitordailyrollup.FieldSumOutputTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.SumCost(); ok {
+		_spec.SetField(channelmonitordailyrollup.FieldSumCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedSumCost(); ok {
+		_spec.AddField(channelmonitordailyrollup.FieldSumCost, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.ComputedAt(); ok {
 		_spec.SetField(channelmonitordailyrollup.FieldComputedAt, field.TypeTime, value)
@@ -734,6 +815,69 @@ func (_u *ChannelMonitorDailyRollupUpdateOne) AddCountPingLatency(v int) *Channe
 	return _u
 }
 
+// SetSumInputTokens sets the "sum_input_tokens" field.
+func (_u *ChannelMonitorDailyRollupUpdateOne) SetSumInputTokens(v int64) *ChannelMonitorDailyRollupUpdateOne {
+	_u.mutation.ResetSumInputTokens()
+	_u.mutation.SetSumInputTokens(v)
+	return _u
+}
+
+// SetNillableSumInputTokens sets the "sum_input_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorDailyRollupUpdateOne) SetNillableSumInputTokens(v *int64) *ChannelMonitorDailyRollupUpdateOne {
+	if v != nil {
+		_u.SetSumInputTokens(*v)
+	}
+	return _u
+}
+
+// AddSumInputTokens adds value to the "sum_input_tokens" field.
+func (_u *ChannelMonitorDailyRollupUpdateOne) AddSumInputTokens(v int64) *ChannelMonitorDailyRollupUpdateOne {
+	_u.mutation.AddSumInputTokens(v)
+	return _u
+}
+
+// SetSumOutputTokens sets the "sum_output_tokens" field.
+func (_u *ChannelMonitorDailyRollupUpdateOne) SetSumOutputTokens(v int64) *ChannelMonitorDailyRollupUpdateOne {
+	_u.mutation.ResetSumOutputTokens()
+	_u.mutation.SetSumOutputTokens(v)
+	return _u
+}
+
+// SetNillableSumOutputTokens sets the "sum_output_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorDailyRollupUpdateOne) SetNillableSumOutputTokens(v *int64) *ChannelMonitorDailyRollupUpdateOne {
+	if v != nil {
+		_u.SetSumOutputTokens(*v)
+	}
+	return _u
+}
+
+// AddSumOutputTokens adds value to the "sum_output_tokens" field.
+func (_u *ChannelMonitorDailyRollupUpdateOne) AddSumOutputTokens(v int64) *ChannelMonitorDailyRollupUpdateOne {
+	_u.mutation.AddSumOutputTokens(v)
+	return _u
+}
+
+// SetSumCost sets the "sum_cost" field.
+func (_u *ChannelMonitorDailyRollupUpdateOne) SetSumCost(v float64) *ChannelMonitorDailyRollupUpdateOne {
+	_u.mutation.ResetSumCost()
+	_u.mutation.SetSumCost(v)
+	return _u
+}
+
+// SetNillableSumCost sets the "sum_cost" field if the given value is not nil.
+func (_u *ChannelMonitorDailyRollupUpdateOne) SetNillableSumCost(v *float64) *ChannelMonitorDailyRollupUpdateOne {
+	if v != nil {
+		_u.SetSumCost(*v)
+	}
+	return _u
+}
+
+// AddSumCost adds value to the "sum_cost" field.
+func (_u *ChannelMonitorDailyRollupUpdateOne) AddSumCost(v float64) *ChannelMonitorDailyRollupUpdateOne {
+	_u.mutation.AddSumCost(v)
+	return _u
+}
+
 // SetComputedAt sets the "computed_at" field.
 func (_u *ChannelMonitorDailyRollupUpdateOne) SetComputedAt(v time.Time) *ChannelMonitorDailyRollupUpdateOne {
 	_u.mutation.SetComputedAt(v)
@@ -912,6 +1056,24 @@ func (_u *ChannelMonitorDailyRollupUpdateOne) sqlSave(ctx context.Context) (_nod
 	}
 	if value, ok := _u.mutation.AddedCountPingLatency(); ok {
 		_spec.AddField(channelmonitordailyrollup.FieldCountPingLatency, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.SumInputTokens(); ok {
+		_spec.SetField(channelmonitordailyrollup.FieldSumInputTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSumInputTokens(); ok {
+		_spec.AddField(channelmonitordailyrollup.FieldSumInputTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.SumOutputTokens(); ok {
+		_spec.SetField(channelmonitordailyrollup.FieldSumOutputTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.AddedSumOutputTokens(); ok {
+		_spec.AddField(channelmonitordailyrollup.FieldSumOutputTokens, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.SumCost(); ok {
+		_spec.SetField(channelmonitordailyrollup.FieldSumCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedSumCost(); ok {
+		_spec.AddField(channelmonitordailyrollup.FieldSumCost, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.ComputedAt(); ok {
 		_spec.SetField(channelmonitordailyrollup.FieldComputedAt, field.TypeTime, value)

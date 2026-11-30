@@ -36,14 +36,25 @@ func (s *ChannelMonitorService) BatchMonitorStatusSummary(
 		slog.Warn("channel_monitor: batch compute availability failed", "error", err)
 		availMap = map[int64][]*ChannelMonitorAvailability{}
 	}
+	authMap, err := s.repo.LatestAuthenticityForMonitorIDs(ctx, ids)
+	if err != nil {
+		slog.Warn("channel_monitor: batch load authenticity failed", "error", err)
+		authMap = map[int64]*AuthenticityHistoryEntry{}
+	}
 
 	for _, id := range ids {
-		out[id] = buildStatusSummary(
+		summary := buildStatusSummary(
 			indexLatestByModel(latestMap[id]),
 			indexAvailabilityByModel(availMap[id]),
 			primaryByID[id],
 			extrasByID[id],
 		)
+		if latest := authMap[id]; latest != nil {
+			summary.AuthenticityVerdict = latest.Verdict
+			score := latest.Score
+			summary.AuthenticityScore = &score
+		}
+		out[id] = summary
 	}
 	return out
 }
@@ -68,11 +79,17 @@ func (s *ChannelMonitorService) ListUserView(ctx context.Context) ([]*UserMonito
 	summaries := s.BatchMonitorStatusSummary(ctx, ids, primaryByID, extrasByID)
 	latestMap := s.batchLatest(ctx, ids)
 	timelineMap := s.batchTimeline(ctx, ids, primaryByID)
+	var capabilities map[int64]*MonitorCapabilitySummary
+	if s.settings != nil && s.settings.GetChannelMonitorRuntime(ctx).ShowAuthenticity {
+		capabilities = s.batchCapabilitySummaries(ctx, monitors)
+	}
 
 	views := make([]*UserMonitorView, 0, len(monitors))
 	for _, m := range monitors {
 		primaryLatest := pickLatest(latestMap[m.ID], m.PrimaryModel)
-		views = append(views, buildUserViewFromSummary(m, summaries[m.ID], primaryLatest, timelineMap[m.ID]))
+		view := buildUserViewFromSummary(m, summaries[m.ID], primaryLatest, timelineMap[m.ID])
+		view.Capability = capabilities[m.ID]
+		views = append(views, view)
 	}
 	return views, nil
 }

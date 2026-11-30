@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
 import { useAppStore } from '@/stores/app'
-import { FeatureFlags, isFeatureFlagEnabled, makeSidebarFlag, resolveFeatureFlag } from '@/utils/featureFlags'
+import { FeatureFlags, isChannelMonitorAuthenticityVisible, isFeatureFlagEnabled, makeSidebarFlag, resolveFeatureFlag } from '@/utils/featureFlags'
 import type { PublicSettings } from '@/types'
 
 vi.mock('@/api/admin/system', () => ({
@@ -77,5 +77,24 @@ describe('FeatureFlags.mcp', () => {
     expect(resolveFeatureFlag({} as PublicSettings, FeatureFlags.mcp)).toBe(false)
     expect(resolveFeatureFlag({ mcp_enabled: false } as PublicSettings, FeatureFlags.mcp)).toBe(false)
     expect(resolveFeatureFlag({ mcp_enabled: true } as PublicSettings, FeatureFlags.mcp)).toBe(true)
+  })
+})
+
+describe('channel monitor capability visibility', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+  })
+
+  it('shows the status area before settings load and with an older backend', () => {
+    expect(isChannelMonitorAuthenticityVisible()).toBe(true)
+    useAppStore().cachedPublicSettings = { channel_monitor_enabled: true } as PublicSettings
+    expect(isChannelMonitorAuthenticityVisible()).toBe(true)
+  })
+
+  it('honors the operator display setting', () => {
+    useAppStore().cachedPublicSettings = { channel_monitor_show_authenticity: false } as PublicSettings
+    expect(isChannelMonitorAuthenticityVisible()).toBe(false)
+    useAppStore().cachedPublicSettings = { channel_monitor_show_authenticity: true } as PublicSettings
+    expect(isChannelMonitorAuthenticityVisible()).toBe(true)
   })
 })

@@ -158,6 +158,111 @@ func (_u *ChannelMonitorHistoryUpdate) ClearQuota() *ChannelMonitorHistoryUpdate
 	return _u
 }
 
+// SetInputTokens sets the "input_tokens" field.
+func (_u *ChannelMonitorHistoryUpdate) SetInputTokens(v int) *ChannelMonitorHistoryUpdate {
+	_u.mutation.ResetInputTokens()
+	_u.mutation.SetInputTokens(v)
+	return _u
+}
+
+// SetNillableInputTokens sets the "input_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorHistoryUpdate) SetNillableInputTokens(v *int) *ChannelMonitorHistoryUpdate {
+	if v != nil {
+		_u.SetInputTokens(*v)
+	}
+	return _u
+}
+
+// AddInputTokens adds value to the "input_tokens" field.
+func (_u *ChannelMonitorHistoryUpdate) AddInputTokens(v int) *ChannelMonitorHistoryUpdate {
+	_u.mutation.AddInputTokens(v)
+	return _u
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (_u *ChannelMonitorHistoryUpdate) SetOutputTokens(v int) *ChannelMonitorHistoryUpdate {
+	_u.mutation.ResetOutputTokens()
+	_u.mutation.SetOutputTokens(v)
+	return _u
+}
+
+// SetNillableOutputTokens sets the "output_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorHistoryUpdate) SetNillableOutputTokens(v *int) *ChannelMonitorHistoryUpdate {
+	if v != nil {
+		_u.SetOutputTokens(*v)
+	}
+	return _u
+}
+
+// AddOutputTokens adds value to the "output_tokens" field.
+func (_u *ChannelMonitorHistoryUpdate) AddOutputTokens(v int) *ChannelMonitorHistoryUpdate {
+	_u.mutation.AddOutputTokens(v)
+	return _u
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (_u *ChannelMonitorHistoryUpdate) SetCacheCreationTokens(v int) *ChannelMonitorHistoryUpdate {
+	_u.mutation.ResetCacheCreationTokens()
+	_u.mutation.SetCacheCreationTokens(v)
+	return _u
+}
+
+// SetNillableCacheCreationTokens sets the "cache_creation_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorHistoryUpdate) SetNillableCacheCreationTokens(v *int) *ChannelMonitorHistoryUpdate {
+	if v != nil {
+		_u.SetCacheCreationTokens(*v)
+	}
+	return _u
+}
+
+// AddCacheCreationTokens adds value to the "cache_creation_tokens" field.
+func (_u *ChannelMonitorHistoryUpdate) AddCacheCreationTokens(v int) *ChannelMonitorHistoryUpdate {
+	_u.mutation.AddCacheCreationTokens(v)
+	return _u
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (_u *ChannelMonitorHistoryUpdate) SetCacheReadTokens(v int) *ChannelMonitorHistoryUpdate {
+	_u.mutation.ResetCacheReadTokens()
+	_u.mutation.SetCacheReadTokens(v)
+	return _u
+}
+
+// SetNillableCacheReadTokens sets the "cache_read_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorHistoryUpdate) SetNillableCacheReadTokens(v *int) *ChannelMonitorHistoryUpdate {
+	if v != nil {
+		_u.SetCacheReadTokens(*v)
+	}
+	return _u
+}
+
+// AddCacheReadTokens adds value to the "cache_read_tokens" field.
+func (_u *ChannelMonitorHistoryUpdate) AddCacheReadTokens(v int) *ChannelMonitorHistoryUpdate {
+	_u.mutation.AddCacheReadTokens(v)
+	return _u
+}
+
+// SetCost sets the "cost" field.
+func (_u *ChannelMonitorHistoryUpdate) SetCost(v float64) *ChannelMonitorHistoryUpdate {
+	_u.mutation.ResetCost()
+	_u.mutation.SetCost(v)
+	return _u
+}
+
+// SetNillableCost sets the "cost" field if the given value is not nil.
+func (_u *ChannelMonitorHistoryUpdate) SetNillableCost(v *float64) *ChannelMonitorHistoryUpdate {
+	if v != nil {
+		_u.SetCost(*v)
+	}
+	return _u
+}
+
+// AddCost adds value to the "cost" field.
+func (_u *ChannelMonitorHistoryUpdate) AddCost(v float64) *ChannelMonitorHistoryUpdate {
+	_u.mutation.AddCost(v)
+	return _u
+}
+
 // SetCheckedAt sets the "checked_at" field.
 func (_u *ChannelMonitorHistoryUpdate) SetCheckedAt(v time.Time) *ChannelMonitorHistoryUpdate {
 	_u.mutation.SetCheckedAt(v)
@@ -285,6 +390,36 @@ func (_u *ChannelMonitorHistoryUpdate) sqlSave(ctx context.Context) (_node int, 
 	}
 	if _u.mutation.QuotaCleared() {
 		_spec.ClearField(channelmonitorhistory.FieldQuota, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.InputTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldInputTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedInputTokens(); ok {
+		_spec.AddField(channelmonitorhistory.FieldInputTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.OutputTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldOutputTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedOutputTokens(); ok {
+		_spec.AddField(channelmonitorhistory.FieldOutputTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.CacheCreationTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldCacheCreationTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedCacheCreationTokens(); ok {
+		_spec.AddField(channelmonitorhistory.FieldCacheCreationTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.CacheReadTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldCacheReadTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedCacheReadTokens(); ok {
+		_spec.AddField(channelmonitorhistory.FieldCacheReadTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Cost(); ok {
+		_spec.SetField(channelmonitorhistory.FieldCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedCost(); ok {
+		_spec.AddField(channelmonitorhistory.FieldCost, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.CheckedAt(); ok {
 		_spec.SetField(channelmonitorhistory.FieldCheckedAt, field.TypeTime, value)
@@ -466,6 +601,111 @@ func (_u *ChannelMonitorHistoryUpdateOne) ClearQuota() *ChannelMonitorHistoryUpd
 	return _u
 }
 
+// SetInputTokens sets the "input_tokens" field.
+func (_u *ChannelMonitorHistoryUpdateOne) SetInputTokens(v int) *ChannelMonitorHistoryUpdateOne {
+	_u.mutation.ResetInputTokens()
+	_u.mutation.SetInputTokens(v)
+	return _u
+}
+
+// SetNillableInputTokens sets the "input_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorHistoryUpdateOne) SetNillableInputTokens(v *int) *ChannelMonitorHistoryUpdateOne {
+	if v != nil {
+		_u.SetInputTokens(*v)
+	}
+	return _u
+}
+
+// AddInputTokens adds value to the "input_tokens" field.
+func (_u *ChannelMonitorHistoryUpdateOne) AddInputTokens(v int) *ChannelMonitorHistoryUpdateOne {
+	_u.mutation.AddInputTokens(v)
+	return _u
+}
+
+// SetOutputTokens sets the "output_tokens" field.
+func (_u *ChannelMonitorHistoryUpdateOne) SetOutputTokens(v int) *ChannelMonitorHistoryUpdateOne {
+	_u.mutation.ResetOutputTokens()
+	_u.mutation.SetOutputTokens(v)
+	return _u
+}
+
+// SetNillableOutputTokens sets the "output_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorHistoryUpdateOne) SetNillableOutputTokens(v *int) *ChannelMonitorHistoryUpdateOne {
+	if v != nil {
+		_u.SetOutputTokens(*v)
+	}
+	return _u
+}
+
+// AddOutputTokens adds value to the "output_tokens" field.
+func (_u *ChannelMonitorHistoryUpdateOne) AddOutputTokens(v int) *ChannelMonitorHistoryUpdateOne {
+	_u.mutation.AddOutputTokens(v)
+	return _u
+}
+
+// SetCacheCreationTokens sets the "cache_creation_tokens" field.
+func (_u *ChannelMonitorHistoryUpdateOne) SetCacheCreationTokens(v int) *ChannelMonitorHistoryUpdateOne {
+	_u.mutation.ResetCacheCreationTokens()
+	_u.mutation.SetCacheCreationTokens(v)
+	return _u
+}
+
+// SetNillableCacheCreationTokens sets the "cache_creation_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorHistoryUpdateOne) SetNillableCacheCreationTokens(v *int) *ChannelMonitorHistoryUpdateOne {
+	if v != nil {
+		_u.SetCacheCreationTokens(*v)
+	}
+	return _u
+}
+
+// AddCacheCreationTokens adds value to the "cache_creation_tokens" field.
+func (_u *ChannelMonitorHistoryUpdateOne) AddCacheCreationTokens(v int) *ChannelMonitorHistoryUpdateOne {
+	_u.mutation.AddCacheCreationTokens(v)
+	return _u
+}
+
+// SetCacheReadTokens sets the "cache_read_tokens" field.
+func (_u *ChannelMonitorHistoryUpdateOne) SetCacheReadTokens(v int) *ChannelMonitorHistoryUpdateOne {
+	_u.mutation.ResetCacheReadTokens()
+	_u.mutation.SetCacheReadTokens(v)
+	return _u
+}
+
+// SetNillableCacheReadTokens sets the "cache_read_tokens" field if the given value is not nil.
+func (_u *ChannelMonitorHistoryUpdateOne) SetNillableCacheReadTokens(v *int) *ChannelMonitorHistoryUpdateOne {
+	if v != nil {
+		_u.SetCacheReadTokens(*v)
+	}
+	return _u
+}
+
+// AddCacheReadTokens adds value to the "cache_read_tokens" field.
+func (_u *ChannelMonitorHistoryUpdateOne) AddCacheReadTokens(v int) *ChannelMonitorHistoryUpdateOne {
+	_u.mutation.AddCacheReadTokens(v)
+	return _u
+}
+
+// SetCost sets the "cost" field.
+func (_u *ChannelMonitorHistoryUpdateOne) SetCost(v float64) *ChannelMonitorHistoryUpdateOne {
+	_u.mutation.ResetCost()
+	_u.mutation.SetCost(v)
+	return _u
+}
+
+// SetNillableCost sets the "cost" field if the given value is not nil.
+func (_u *ChannelMonitorHistoryUpdateOne) SetNillableCost(v *float64) *ChannelMonitorHistoryUpdateOne {
+	if v != nil {
+		_u.SetCost(*v)
+	}
+	return _u
+}
+
+// AddCost adds value to the "cost" field.
+func (_u *ChannelMonitorHistoryUpdateOne) AddCost(v float64) *ChannelMonitorHistoryUpdateOne {
+	_u.mutation.AddCost(v)
+	return _u
+}
+
 // SetCheckedAt sets the "checked_at" field.
 func (_u *ChannelMonitorHistoryUpdateOne) SetCheckedAt(v time.Time) *ChannelMonitorHistoryUpdateOne {
 	_u.mutation.SetCheckedAt(v)
@@ -623,6 +863,36 @@ func (_u *ChannelMonitorHistoryUpdateOne) sqlSave(ctx context.Context) (_node *C
 	}
 	if _u.mutation.QuotaCleared() {
 		_spec.ClearField(channelmonitorhistory.FieldQuota, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.InputTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldInputTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedInputTokens(); ok {
+		_spec.AddField(channelmonitorhistory.FieldInputTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.OutputTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldOutputTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedOutputTokens(); ok {
+		_spec.AddField(channelmonitorhistory.FieldOutputTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.CacheCreationTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldCacheCreationTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedCacheCreationTokens(); ok {
+		_spec.AddField(channelmonitorhistory.FieldCacheCreationTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.CacheReadTokens(); ok {
+		_spec.SetField(channelmonitorhistory.FieldCacheReadTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedCacheReadTokens(); ok {
+		_spec.AddField(channelmonitorhistory.FieldCacheReadTokens, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.Cost(); ok {
+		_spec.SetField(channelmonitorhistory.FieldCost, field.TypeFloat64, value)
+	}
+	if value, ok := _u.mutation.AddedCost(); ok {
+		_spec.AddField(channelmonitorhistory.FieldCost, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.CheckedAt(); ok {
 		_spec.SetField(channelmonitorhistory.FieldCheckedAt, field.TypeTime, value)

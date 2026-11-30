@@ -119,6 +119,7 @@
                 </span>
               </span>
             </div>
+            <MonitorCapabilityStatus v-if="showCapability" :summary="entry.row.capability" class="col-span-full !mt-0 mb-3 w-full max-w-lg" />
           </div>
         </div>
       </div>
@@ -176,6 +177,7 @@ import type {
   MonitorMetric,
 } from '@/api/channelMonitorV2'
 import EmptyState from '@/components/common/EmptyState.vue'
+import MonitorCapabilityStatus from '@/components/user/monitor/MonitorCapabilityStatus.vue'
 import Icon from '@/components/icons/Icon.vue'
 import {
   formatLatencyPrivacy,
@@ -207,6 +209,7 @@ const props = withDefaults(
     healthMode: HealthMode
     /** When false, RPM/TPM are omitted from tooltips (user scale privacy). */
     showThroughput?: boolean
+    showCapability?: boolean
   }>(),
   { showThroughput: true },
 )

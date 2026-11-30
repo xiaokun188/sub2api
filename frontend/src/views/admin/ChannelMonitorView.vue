@@ -69,7 +69,9 @@
             <div class="flex items-center gap-1.5">
               <span class="font-medium text-gray-900 dark:text-white">{{ value }}</span>
               <HelpTooltip v-if="row.api_key_decrypt_failed" :content="t('admin.channelMonitor.apiKeyDecryptFailed')">
-                <Icon name="exclamationTriangle" size="sm" class="text-red-500" />
+                <template #trigger>
+                  <Icon name="exclamationTriangle" size="sm" class="text-red-500" />
+                </template>
               </HelpTooltip>
             </div>
           </template>
@@ -82,6 +84,13 @@
             <span class="ml-1 inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" :class="checkModeBadgeClass(row.check_mode)">
               {{ checkModeLabel(row.check_mode) }}
             </span>
+          </template>
+
+          <template #cell-authenticity="{ row }">
+            <span v-if="row.authenticity_enabled" class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium" :class="authenticityClass(row.authenticity_verdict)">
+              {{ authenticityLabel(row.authenticity_verdict) }}<span v-if="row.authenticity_score != null" class="ml-1">{{ row.authenticity_score }}</span>
+            </span>
+            <span v-else class="text-xs text-gray-400">—</span>
           </template>
 
           <template #cell-primary_model="{ row }">
@@ -105,7 +114,9 @@
               :row="row"
               :running="runningId === row.id"
               :duplicating="duplicatingIds.has(row.id)"
+              :authenticity-running="authenticityRunningId === row.id"
               @run="handleRunNow"
+              @authenticity="handleAuthenticityCheck"
               @duplicate="handleDuplicate"
               @edit="openEditDialog"
               @delete="handleDelete"
@@ -172,7 +183,7 @@
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
-import { extractApiErrorMessage } from '@/utils/apiError'
+import { extractApiErrorCode, extractApiErrorMessage } from '@/utils/apiError'
 import { adminAPI } from '@/api/admin'
 import type {
   ChannelMonitor,
@@ -217,6 +228,7 @@ const {
 const monitors = ref<ChannelMonitor[]>([])
 const loading = ref(false)
 const runningId = ref<number | null>(null)
+const authenticityRunningId = ref<number | null>(null)
 const searchQuery = ref('')
 const providerFilter = ref<Provider | ''>('')
 const enabledFilter = ref<'' | 'true' | 'false'>('')
@@ -240,9 +252,20 @@ const columns = computed<Column[]>(() => [
   { key: 'primary_model', label: t('admin.channelMonitor.columns.primaryModel'), sortable: false },
   { key: 'availability_7d', label: t('admin.channelMonitor.columns.availability7d'), sortable: false },
   { key: 'latency', label: t('admin.channelMonitor.columns.latency'), sortable: false },
+  { key: 'authenticity', label: t('admin.channelMonitor.columns.authenticity'), sortable: false },
   { key: 'enabled', label: t('admin.channelMonitor.columns.enabled'), sortable: false },
   { key: 'actions', label: t('admin.channelMonitor.columns.actions'), sortable: false },
 ])
+
+function authenticityLabel(verdict?: ChannelMonitor['authenticity_verdict']): string {
+  return verdict ? t(`admin.channelMonitor.authenticity.${verdict}`) : t('admin.channelMonitor.authenticity.unknown')
+}
+function authenticityClass(verdict?: ChannelMonitor['authenticity_verdict']): string {
+  if (verdict === 'authentic') return 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
+  if (verdict === 'counterfeit') return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
+  if (verdict === 'suspicious') return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+  return 'bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300'
+}
 
 const deleteConfirmMessage = computed(() => {
   const name = deleting.value?.name || ''
@@ -329,6 +352,11 @@ async function handleRunNow(row: ChannelMonitor) {
     appStore.showError(t('admin.channelMonitor.runFailed'))
     return
   }
+  if (row.check_mode !== 'quota' && row.api_key_decrypt_failed) {
+    appStore.showError(t('admin.channelMonitor.apiKeyDecryptFailed'))
+    openEditDialog(row)
+    return
+  }
   if (runningId.value != null) return
   runningId.value = row.id
   try {
@@ -339,10 +367,39 @@ async function handleRunNow(row: ChannelMonitor) {
     // Refresh row to get latest status from backend
     void reload()
   } catch (err: unknown) {
-    appStore.showError(extractApiErrorMessage(err, t('admin.channelMonitor.runFailed')))
+    showCheckError(err, row, 'admin.channelMonitor.runFailed')
   } finally {
     runningId.value = null
   }
+}
+
+async function handleAuthenticityCheck(row: ChannelMonitor) {
+  if (row.api_key_decrypt_failed) {
+    appStore.showError(t('admin.channelMonitor.apiKeyDecryptFailed'))
+    openEditDialog(row)
+    return
+  }
+  if (authenticityRunningId.value != null) return
+  authenticityRunningId.value = row.id
+  try {
+    await adminAPI.channelMonitor.runAuthenticityCheck(row.id)
+    appStore.showSuccess(t('admin.channelMonitor.authenticitySuccess'))
+    await reload()
+  } catch (err: unknown) {
+    showCheckError(err, row, 'admin.channelMonitor.authenticityFailed')
+  } finally {
+    authenticityRunningId.value = null
+  }
+}
+
+function showCheckError(err: unknown, row: ChannelMonitor, fallbackKey: string) {
+  if (extractApiErrorCode(err) === 'CHANNEL_MONITOR_KEY_DECRYPT_FAILED') {
+    row.api_key_decrypt_failed = true
+    appStore.showError(t('admin.channelMonitor.apiKeyDecryptFailed'))
+    openEditDialog(row)
+    return
+  }
+  appStore.showError(extractApiErrorMessage(err, t(fallbackKey)))
 }
 
 async function handleDuplicate(row: ChannelMonitor) {

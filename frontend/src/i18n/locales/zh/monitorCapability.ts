@@ -1,0 +1,26 @@
+export default {
+  monitorCapability: {
+    title: '降智检测',
+    states: { passed: '检测通过', failed: '疑似降智', unknown: '结果未知', disabled: '未开启检测', stale: '检测已过期' },
+    interval: '约每 {value}',
+    minutes: '{count} 分钟',
+    seconds: '{count} 秒',
+    recent: '最近 {count} 次',
+    history: '最近 20 次能力题检测记录，从左到右由旧到新',
+    legend: '绿：通过 · 红：答题异常 · 灰：无有效结果',
+    noChecks: '尚无检测记录',
+    unbound: '当前渠道维度尚无可用检测源',
+    screeningOnly: '能力初筛结果，仅供参考，不代表模型身份或业务准确率。',
+    liveTraffic: '真实请求',
+    health: { healthy: '正常', warning: '需关注', critical: '异常', unknown: '样本不足' },
+    bindings: {
+      title: '降智检测源',
+      hint: '将每个平台 / 分组绑定到一个已开启真实性探测的监控项；展示该监控主模型的能力题结果。',
+      add: '添加绑定', group: '渠道分组', source: '检测监控 / 主模型',
+      chooseGroup: '请选择分组', chooseSource: '请选择同平台检测源',
+      empty: '未绑定的渠道显示未知，不会使用其他渠道的检测结果。',
+      savedOnly: 'V2 只读取已保存的记录，不执行主动探测；记录超过有效期显示「检测已过期」。默认向普通用户展示，可在系统设置中关闭。',
+      loadFailed: '加载检测源失败',
+    },
+  },
+}

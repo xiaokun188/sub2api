@@ -120,6 +120,21 @@ func CountPingLatency(v int) predicate.ChannelMonitorDailyRollup {
 	return predicate.ChannelMonitorDailyRollup(sql.FieldEQ(FieldCountPingLatency, v))
 }
 
+// SumInputTokens applies equality check predicate on the "sum_input_tokens" field. It's identical to SumInputTokensEQ.
+func SumInputTokens(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldEQ(FieldSumInputTokens, v))
+}
+
+// SumOutputTokens applies equality check predicate on the "sum_output_tokens" field. It's identical to SumOutputTokensEQ.
+func SumOutputTokens(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldEQ(FieldSumOutputTokens, v))
+}
+
+// SumCost applies equality check predicate on the "sum_cost" field. It's identical to SumCostEQ.
+func SumCost(v float64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldEQ(FieldSumCost, v))
+}
+
 // ComputedAt applies equality check predicate on the "computed_at" field. It's identical to ComputedAtEQ.
 func ComputedAt(v time.Time) predicate.ChannelMonitorDailyRollup {
 	return predicate.ChannelMonitorDailyRollup(sql.FieldEQ(FieldComputedAt, v))
@@ -648,6 +663,126 @@ func CountPingLatencyLT(v int) predicate.ChannelMonitorDailyRollup {
 // CountPingLatencyLTE applies the LTE predicate on the "count_ping_latency" field.
 func CountPingLatencyLTE(v int) predicate.ChannelMonitorDailyRollup {
 	return predicate.ChannelMonitorDailyRollup(sql.FieldLTE(FieldCountPingLatency, v))
+}
+
+// SumInputTokensEQ applies the EQ predicate on the "sum_input_tokens" field.
+func SumInputTokensEQ(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldEQ(FieldSumInputTokens, v))
+}
+
+// SumInputTokensNEQ applies the NEQ predicate on the "sum_input_tokens" field.
+func SumInputTokensNEQ(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldNEQ(FieldSumInputTokens, v))
+}
+
+// SumInputTokensIn applies the In predicate on the "sum_input_tokens" field.
+func SumInputTokensIn(vs ...int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldIn(FieldSumInputTokens, vs...))
+}
+
+// SumInputTokensNotIn applies the NotIn predicate on the "sum_input_tokens" field.
+func SumInputTokensNotIn(vs ...int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldNotIn(FieldSumInputTokens, vs...))
+}
+
+// SumInputTokensGT applies the GT predicate on the "sum_input_tokens" field.
+func SumInputTokensGT(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldGT(FieldSumInputTokens, v))
+}
+
+// SumInputTokensGTE applies the GTE predicate on the "sum_input_tokens" field.
+func SumInputTokensGTE(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldGTE(FieldSumInputTokens, v))
+}
+
+// SumInputTokensLT applies the LT predicate on the "sum_input_tokens" field.
+func SumInputTokensLT(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldLT(FieldSumInputTokens, v))
+}
+
+// SumInputTokensLTE applies the LTE predicate on the "sum_input_tokens" field.
+func SumInputTokensLTE(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldLTE(FieldSumInputTokens, v))
+}
+
+// SumOutputTokensEQ applies the EQ predicate on the "sum_output_tokens" field.
+func SumOutputTokensEQ(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldEQ(FieldSumOutputTokens, v))
+}
+
+// SumOutputTokensNEQ applies the NEQ predicate on the "sum_output_tokens" field.
+func SumOutputTokensNEQ(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldNEQ(FieldSumOutputTokens, v))
+}
+
+// SumOutputTokensIn applies the In predicate on the "sum_output_tokens" field.
+func SumOutputTokensIn(vs ...int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldIn(FieldSumOutputTokens, vs...))
+}
+
+// SumOutputTokensNotIn applies the NotIn predicate on the "sum_output_tokens" field.
+func SumOutputTokensNotIn(vs ...int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldNotIn(FieldSumOutputTokens, vs...))
+}
+
+// SumOutputTokensGT applies the GT predicate on the "sum_output_tokens" field.
+func SumOutputTokensGT(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldGT(FieldSumOutputTokens, v))
+}
+
+// SumOutputTokensGTE applies the GTE predicate on the "sum_output_tokens" field.
+func SumOutputTokensGTE(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldGTE(FieldSumOutputTokens, v))
+}
+
+// SumOutputTokensLT applies the LT predicate on the "sum_output_tokens" field.
+func SumOutputTokensLT(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldLT(FieldSumOutputTokens, v))
+}
+
+// SumOutputTokensLTE applies the LTE predicate on the "sum_output_tokens" field.
+func SumOutputTokensLTE(v int64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldLTE(FieldSumOutputTokens, v))
+}
+
+// SumCostEQ applies the EQ predicate on the "sum_cost" field.
+func SumCostEQ(v float64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldEQ(FieldSumCost, v))
+}
+
+// SumCostNEQ applies the NEQ predicate on the "sum_cost" field.
+func SumCostNEQ(v float64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldNEQ(FieldSumCost, v))
+}
+
+// SumCostIn applies the In predicate on the "sum_cost" field.
+func SumCostIn(vs ...float64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldIn(FieldSumCost, vs...))
+}
+
+// SumCostNotIn applies the NotIn predicate on the "sum_cost" field.
+func SumCostNotIn(vs ...float64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldNotIn(FieldSumCost, vs...))
+}
+
+// SumCostGT applies the GT predicate on the "sum_cost" field.
+func SumCostGT(v float64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldGT(FieldSumCost, v))
+}
+
+// SumCostGTE applies the GTE predicate on the "sum_cost" field.
+func SumCostGTE(v float64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldGTE(FieldSumCost, v))
+}
+
+// SumCostLT applies the LT predicate on the "sum_cost" field.
+func SumCostLT(v float64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldLT(FieldSumCost, v))
+}
+
+// SumCostLTE applies the LTE predicate on the "sum_cost" field.
+func SumCostLTE(v float64) predicate.ChannelMonitorDailyRollup {
+	return predicate.ChannelMonitorDailyRollup(sql.FieldLTE(FieldSumCost, v))
 }
 
 // ComputedAtEQ applies the EQ predicate on the "computed_at" field.

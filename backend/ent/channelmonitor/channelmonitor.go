@@ -57,10 +57,18 @@ const (
 	FieldBodyOverrideMode = "body_override_mode"
 	// FieldBodyOverride holds the string denoting the body_override field in the database.
 	FieldBodyOverride = "body_override"
+	// FieldAuthenticityEnabled holds the string denoting the authenticity_enabled field in the database.
+	FieldAuthenticityEnabled = "authenticity_enabled"
+	// FieldAuthenticityEveryN holds the string denoting the authenticity_every_n field in the database.
+	FieldAuthenticityEveryN = "authenticity_every_n"
+	// FieldAuthenticityModels holds the string denoting the authenticity_models field in the database.
+	FieldAuthenticityModels = "authenticity_models"
 	// EdgeHistory holds the string denoting the history edge name in mutations.
 	EdgeHistory = "history"
 	// EdgeDailyRollups holds the string denoting the daily_rollups edge name in mutations.
 	EdgeDailyRollups = "daily_rollups"
+	// EdgeAuthenticityChecks holds the string denoting the authenticity_checks edge name in mutations.
+	EdgeAuthenticityChecks = "authenticity_checks"
 	// EdgeRequestTemplate holds the string denoting the request_template edge name in mutations.
 	EdgeRequestTemplate = "request_template"
 	// Table holds the table name of the channelmonitor in the database.
@@ -79,6 +87,13 @@ const (
 	DailyRollupsInverseTable = "channel_monitor_daily_rollups"
 	// DailyRollupsColumn is the table column denoting the daily_rollups relation/edge.
 	DailyRollupsColumn = "monitor_id"
+	// AuthenticityChecksTable is the table that holds the authenticity_checks relation/edge.
+	AuthenticityChecksTable = "channel_monitor_authenticity_checks"
+	// AuthenticityChecksInverseTable is the table name for the ChannelMonitorAuthenticityCheck entity.
+	// It exists in this package in order to avoid circular dependency with the "channelmonitorauthenticitycheck" package.
+	AuthenticityChecksInverseTable = "channel_monitor_authenticity_checks"
+	// AuthenticityChecksColumn is the table column denoting the authenticity_checks relation/edge.
+	AuthenticityChecksColumn = "monitor_id"
 	// RequestTemplateTable is the table that holds the request_template relation/edge.
 	RequestTemplateTable = "channel_monitors"
 	// RequestTemplateInverseTable is the table name for the ChannelMonitorRequestTemplate entity.
@@ -112,6 +127,9 @@ var Columns = []string{
 	FieldExtraHeaders,
 	FieldBodyOverrideMode,
 	FieldBodyOverride,
+	FieldAuthenticityEnabled,
+	FieldAuthenticityEveryN,
+	FieldAuthenticityModels,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -167,6 +185,14 @@ var (
 	DefaultBodyOverrideMode string
 	// BodyOverrideModeValidator is a validator for the "body_override_mode" field. It is called by the builders before save.
 	BodyOverrideModeValidator func(string) error
+	// DefaultAuthenticityEnabled holds the default value on creation for the "authenticity_enabled" field.
+	DefaultAuthenticityEnabled bool
+	// DefaultAuthenticityEveryN holds the default value on creation for the "authenticity_every_n" field.
+	DefaultAuthenticityEveryN int
+	// AuthenticityEveryNValidator is a validator for the "authenticity_every_n" field. It is called by the builders before save.
+	AuthenticityEveryNValidator func(int) error
+	// DefaultAuthenticityModels holds the default value on creation for the "authenticity_models" field.
+	DefaultAuthenticityModels []string
 )
 
 // Provider defines the type for the "provider" enum field.
@@ -298,6 +324,16 @@ func ByBodyOverrideMode(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldBodyOverrideMode, opts...).ToFunc()
 }
 
+// ByAuthenticityEnabled orders the results by the authenticity_enabled field.
+func ByAuthenticityEnabled(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAuthenticityEnabled, opts...).ToFunc()
+}
+
+// ByAuthenticityEveryN orders the results by the authenticity_every_n field.
+func ByAuthenticityEveryN(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAuthenticityEveryN, opts...).ToFunc()
+}
+
 // ByHistoryCount orders the results by history count.
 func ByHistoryCount(opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -326,6 +362,20 @@ func ByDailyRollups(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
 	}
 }
 
+// ByAuthenticityChecksCount orders the results by authenticity_checks count.
+func ByAuthenticityChecksCount(opts ...sql.OrderTermOption) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborsCount(s, newAuthenticityChecksStep(), opts...)
+	}
+}
+
+// ByAuthenticityChecks orders the results by authenticity_checks terms.
+func ByAuthenticityChecks(term sql.OrderTerm, terms ...sql.OrderTerm) OrderOption {
+	return func(s *sql.Selector) {
+		sqlgraph.OrderByNeighborTerms(s, newAuthenticityChecksStep(), append([]sql.OrderTerm{term}, terms...)...)
+	}
+}
+
 // ByRequestTemplateField orders the results by request_template field.
 func ByRequestTemplateField(field string, opts ...sql.OrderTermOption) OrderOption {
 	return func(s *sql.Selector) {
@@ -344,6 +394,13 @@ func newDailyRollupsStep() *sqlgraph.Step {
 		sqlgraph.From(Table, FieldID),
 		sqlgraph.To(DailyRollupsInverseTable, FieldID),
 		sqlgraph.Edge(sqlgraph.O2M, false, DailyRollupsTable, DailyRollupsColumn),
+	)
+}
+func newAuthenticityChecksStep() *sqlgraph.Step {
+	return sqlgraph.NewStep(
+		sqlgraph.From(Table, FieldID),
+		sqlgraph.To(AuthenticityChecksInverseTable, FieldID),
+		sqlgraph.Edge(sqlgraph.O2M, false, AuthenticityChecksTable, AuthenticityChecksColumn),
 	)
 }
 func newRequestTemplateStep() *sqlgraph.Step {

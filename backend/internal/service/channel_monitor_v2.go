@@ -37,18 +37,25 @@ type ChannelMonitorV2PlatformConfig struct {
 }
 
 type ChannelMonitorV2Config struct {
-	Version                int                              `json:"version"`
-	Enabled                bool                             `json:"enabled"`
-	RefreshIntervalSeconds int                              `json:"refresh_interval_seconds"`
-	Platforms              []ChannelMonitorV2PlatformConfig `json:"platforms"`
-	GroupIDs               []int64                          `json:"group_ids"`
-	HealthThresholds       ChannelMonitorV2HealthThresholds `json:"health_thresholds"`
+	AuthenticityBindings   []ChannelMonitorV2AuthenticityBinding `json:"authenticity_bindings,omitempty"`
+	Version                int                                   `json:"version"`
+	Enabled                bool                                  `json:"enabled"`
+	RefreshIntervalSeconds int                                   `json:"refresh_interval_seconds"`
+	Platforms              []ChannelMonitorV2PlatformConfig      `json:"platforms"`
+	GroupIDs               []int64                               `json:"group_ids"`
+	HealthThresholds       ChannelMonitorV2HealthThresholds      `json:"health_thresholds"`
 	// IgnoredErrorCategories are excluded from error_rate / health scoring.
 	// They still appear in the error breakdown with ignored=true (greyed in UI).
 	// Unknown categories always roll into "other" via the taxonomy classifier.
 	IgnoredErrorCategories []string  `json:"ignored_error_categories"`
 	UpdatedAt              time.Time `json:"updated_at"`
 	UpdatedBy              *int64    `json:"updated_by,omitempty"`
+}
+
+type ChannelMonitorV2AuthenticityBinding struct {
+	Platform  string `json:"platform"`
+	GroupID   int64  `json:"group_id"`
+	MonitorID int64  `json:"monitor_id"`
 }
 
 // ChannelMonitorV2ErrorCategories is the ordered, versioned taxonomy used by the
@@ -244,13 +251,14 @@ type ChannelMonitorV2ModelRow struct {
 }
 
 type ChannelMonitorV2MatrixRow struct {
-	Platform  string                       `json:"platform"`
-	GroupID   *int64                       `json:"group_id,omitempty"`
-	GroupName string                       `json:"group_name,omitempty"`
-	Model     string                       `json:"model,omitempty"`
-	Metrics   ChannelMonitorV2Metric       `json:"metrics"`
-	Health    ChannelMonitorV2Health       `json:"health"`
-	Buckets   []ChannelMonitorV2TrendPoint `json:"buckets"`
+	Capability *MonitorCapabilitySummary    `json:"capability,omitempty"`
+	Platform   string                       `json:"platform"`
+	GroupID    *int64                       `json:"group_id,omitempty"`
+	GroupName  string                       `json:"group_name,omitempty"`
+	Model      string                       `json:"model,omitempty"`
+	Metrics    ChannelMonitorV2Metric       `json:"metrics"`
+	Health     ChannelMonitorV2Health       `json:"health"`
+	Buckets    []ChannelMonitorV2TrendPoint `json:"buckets"`
 }
 
 type ChannelMonitorV2Matrix struct {
@@ -376,9 +384,10 @@ func ChannelMonitorV2BootstrapProgress(now, coveredFrom time.Time, hasData bool)
 }
 
 type ChannelMonitorV2Service struct {
-	repo     ChannelMonitorV2Repository
-	settings channelMonitorRuntimeReader
-	now      func() time.Time
+	capability *ChannelMonitorService
+	repo       ChannelMonitorV2Repository
+	settings   channelMonitorRuntimeReader
+	now        func() time.Time
 }
 
 func NewChannelMonitorV2Service(repo ChannelMonitorV2Repository) *ChannelMonitorV2Service {
@@ -391,6 +400,10 @@ func (s *ChannelMonitorV2Service) SetRuntimeReader(r channelMonitorRuntimeReader
 		return
 	}
 	s.settings = r
+}
+
+func (s *ChannelMonitorV2Service) SetCapabilityReader(reader *ChannelMonitorService) {
+	s.capability = reader
 }
 
 func (s *ChannelMonitorV2Service) hideThroughputForViewer(ctx context.Context, admin bool) bool {
@@ -435,6 +448,15 @@ func (s *ChannelMonitorV2Service) getEnabledConfig(ctx context.Context) (*Channe
 func (s *ChannelMonitorV2Service) UpdateConfig(ctx context.Context, cfg ChannelMonitorV2Config, expectedVersion int, actorID int64) (*ChannelMonitorV2Config, error) {
 	if err := normalizeChannelMonitorV2Config(&cfg); err != nil {
 		return nil, err
+	}
+	for _, binding := range cfg.AuthenticityBindings {
+		if s.capability == nil {
+			return nil, fmt.Errorf("%w: capability sources unavailable", ErrChannelMonitorV2InvalidConfig)
+		}
+		monitor, err := s.capability.repo.GetByID(ctx, binding.MonitorID)
+		if err != nil || monitor == nil || monitor.Provider != binding.Platform {
+			return nil, fmt.Errorf("%w: capability source must exist on the same platform", ErrChannelMonitorV2InvalidConfig)
+		}
 	}
 	cfg.UpdatedBy = &actorID
 	return s.repo.UpdateConfig(ctx, cfg, expectedVersion)
@@ -529,6 +551,7 @@ func (s *ChannelMonitorV2Service) Matrix(ctx context.Context, filter ChannelMoni
 	if err != nil {
 		return nil, err
 	}
+	s.attachCapability(ctx, matrix, cfg, filter, admin)
 	if !admin && matrix != nil {
 		hideTP := s.hideThroughputForViewer(ctx, admin)
 		for i := range matrix.Items {
@@ -623,6 +646,7 @@ func redactChannelMonitorV2PublicConfig(cfg *ChannelMonitorV2Config) {
 		return
 	}
 	cfg.GroupIDs = nil
+	cfg.AuthenticityBindings = nil
 	cfg.IgnoredErrorCategories = nil
 	cfg.UpdatedBy = nil
 	for i := range cfg.Platforms {
@@ -761,6 +785,19 @@ func normalizeChannelMonitorV2Config(cfg *ChannelMonitorV2Config) error {
 	}
 	cfg.IgnoredErrorCategories = normalizeChannelMonitorV2IgnoredCategories(cfg.IgnoredErrorCategories)
 	cfg.HealthThresholds = NormalizeChannelMonitorV2HealthThresholds(cfg.HealthThresholds)
+	if len(cfg.AuthenticityBindings) > 100 {
+		return fmt.Errorf("%w: at most 100 authenticity bindings", ErrChannelMonitorV2InvalidConfig)
+	}
+	bindings := make(map[string]bool, len(cfg.AuthenticityBindings))
+	for i := range cfg.AuthenticityBindings {
+		binding := &cfg.AuthenticityBindings[i]
+		binding.Platform = strings.ToLower(strings.TrimSpace(binding.Platform))
+		key := fmt.Sprintf("%s/%d", binding.Platform, binding.GroupID)
+		if binding.Platform == "" || binding.GroupID <= 0 || binding.MonitorID <= 0 || bindings[key] {
+			return fmt.Errorf("%w: invalid or duplicate authenticity binding", ErrChannelMonitorV2InvalidConfig)
+		}
+		bindings[key] = true
+	}
 	seen := make(map[string]struct{}, len(cfg.Platforms))
 	for i := range cfg.Platforms {
 		p := &cfg.Platforms[i]

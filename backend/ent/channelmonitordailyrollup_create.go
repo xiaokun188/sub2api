@@ -181,6 +181,48 @@ func (_c *ChannelMonitorDailyRollupCreate) SetNillableCountPingLatency(v *int) *
 	return _c
 }
 
+// SetSumInputTokens sets the "sum_input_tokens" field.
+func (_c *ChannelMonitorDailyRollupCreate) SetSumInputTokens(v int64) *ChannelMonitorDailyRollupCreate {
+	_c.mutation.SetSumInputTokens(v)
+	return _c
+}
+
+// SetNillableSumInputTokens sets the "sum_input_tokens" field if the given value is not nil.
+func (_c *ChannelMonitorDailyRollupCreate) SetNillableSumInputTokens(v *int64) *ChannelMonitorDailyRollupCreate {
+	if v != nil {
+		_c.SetSumInputTokens(*v)
+	}
+	return _c
+}
+
+// SetSumOutputTokens sets the "sum_output_tokens" field.
+func (_c *ChannelMonitorDailyRollupCreate) SetSumOutputTokens(v int64) *ChannelMonitorDailyRollupCreate {
+	_c.mutation.SetSumOutputTokens(v)
+	return _c
+}
+
+// SetNillableSumOutputTokens sets the "sum_output_tokens" field if the given value is not nil.
+func (_c *ChannelMonitorDailyRollupCreate) SetNillableSumOutputTokens(v *int64) *ChannelMonitorDailyRollupCreate {
+	if v != nil {
+		_c.SetSumOutputTokens(*v)
+	}
+	return _c
+}
+
+// SetSumCost sets the "sum_cost" field.
+func (_c *ChannelMonitorDailyRollupCreate) SetSumCost(v float64) *ChannelMonitorDailyRollupCreate {
+	_c.mutation.SetSumCost(v)
+	return _c
+}
+
+// SetNillableSumCost sets the "sum_cost" field if the given value is not nil.
+func (_c *ChannelMonitorDailyRollupCreate) SetNillableSumCost(v *float64) *ChannelMonitorDailyRollupCreate {
+	if v != nil {
+		_c.SetSumCost(*v)
+	}
+	return _c
+}
+
 // SetComputedAt sets the "computed_at" field.
 func (_c *ChannelMonitorDailyRollupCreate) SetComputedAt(v time.Time) *ChannelMonitorDailyRollupCreate {
 	_c.mutation.SetComputedAt(v)
@@ -275,6 +317,18 @@ func (_c *ChannelMonitorDailyRollupCreate) defaults() {
 		v := channelmonitordailyrollup.DefaultCountPingLatency
 		_c.mutation.SetCountPingLatency(v)
 	}
+	if _, ok := _c.mutation.SumInputTokens(); !ok {
+		v := channelmonitordailyrollup.DefaultSumInputTokens
+		_c.mutation.SetSumInputTokens(v)
+	}
+	if _, ok := _c.mutation.SumOutputTokens(); !ok {
+		v := channelmonitordailyrollup.DefaultSumOutputTokens
+		_c.mutation.SetSumOutputTokens(v)
+	}
+	if _, ok := _c.mutation.SumCost(); !ok {
+		v := channelmonitordailyrollup.DefaultSumCost
+		_c.mutation.SetSumCost(v)
+	}
 	if _, ok := _c.mutation.ComputedAt(); !ok {
 		v := channelmonitordailyrollup.DefaultComputedAt()
 		_c.mutation.SetComputedAt(v)
@@ -326,6 +380,15 @@ func (_c *ChannelMonitorDailyRollupCreate) check() error {
 	}
 	if _, ok := _c.mutation.CountPingLatency(); !ok {
 		return &ValidationError{Name: "count_ping_latency", err: errors.New(`ent: missing required field "ChannelMonitorDailyRollup.count_ping_latency"`)}
+	}
+	if _, ok := _c.mutation.SumInputTokens(); !ok {
+		return &ValidationError{Name: "sum_input_tokens", err: errors.New(`ent: missing required field "ChannelMonitorDailyRollup.sum_input_tokens"`)}
+	}
+	if _, ok := _c.mutation.SumOutputTokens(); !ok {
+		return &ValidationError{Name: "sum_output_tokens", err: errors.New(`ent: missing required field "ChannelMonitorDailyRollup.sum_output_tokens"`)}
+	}
+	if _, ok := _c.mutation.SumCost(); !ok {
+		return &ValidationError{Name: "sum_cost", err: errors.New(`ent: missing required field "ChannelMonitorDailyRollup.sum_cost"`)}
 	}
 	if _, ok := _c.mutation.ComputedAt(); !ok {
 		return &ValidationError{Name: "computed_at", err: errors.New(`ent: missing required field "ChannelMonitorDailyRollup.computed_at"`)}
@@ -407,6 +470,18 @@ func (_c *ChannelMonitorDailyRollupCreate) createSpec() (*ChannelMonitorDailyRol
 	if value, ok := _c.mutation.CountPingLatency(); ok {
 		_spec.SetField(channelmonitordailyrollup.FieldCountPingLatency, field.TypeInt, value)
 		_node.CountPingLatency = value
+	}
+	if value, ok := _c.mutation.SumInputTokens(); ok {
+		_spec.SetField(channelmonitordailyrollup.FieldSumInputTokens, field.TypeInt64, value)
+		_node.SumInputTokens = value
+	}
+	if value, ok := _c.mutation.SumOutputTokens(); ok {
+		_spec.SetField(channelmonitordailyrollup.FieldSumOutputTokens, field.TypeInt64, value)
+		_node.SumOutputTokens = value
+	}
+	if value, ok := _c.mutation.SumCost(); ok {
+		_spec.SetField(channelmonitordailyrollup.FieldSumCost, field.TypeFloat64, value)
+		_node.SumCost = value
 	}
 	if value, ok := _c.mutation.ComputedAt(); ok {
 		_spec.SetField(channelmonitordailyrollup.FieldComputedAt, field.TypeTime, value)
@@ -694,6 +769,60 @@ func (u *ChannelMonitorDailyRollupUpsert) UpdateCountPingLatency() *ChannelMonit
 // AddCountPingLatency adds v to the "count_ping_latency" field.
 func (u *ChannelMonitorDailyRollupUpsert) AddCountPingLatency(v int) *ChannelMonitorDailyRollupUpsert {
 	u.Add(channelmonitordailyrollup.FieldCountPingLatency, v)
+	return u
+}
+
+// SetSumInputTokens sets the "sum_input_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsert) SetSumInputTokens(v int64) *ChannelMonitorDailyRollupUpsert {
+	u.Set(channelmonitordailyrollup.FieldSumInputTokens, v)
+	return u
+}
+
+// UpdateSumInputTokens sets the "sum_input_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorDailyRollupUpsert) UpdateSumInputTokens() *ChannelMonitorDailyRollupUpsert {
+	u.SetExcluded(channelmonitordailyrollup.FieldSumInputTokens)
+	return u
+}
+
+// AddSumInputTokens adds v to the "sum_input_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsert) AddSumInputTokens(v int64) *ChannelMonitorDailyRollupUpsert {
+	u.Add(channelmonitordailyrollup.FieldSumInputTokens, v)
+	return u
+}
+
+// SetSumOutputTokens sets the "sum_output_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsert) SetSumOutputTokens(v int64) *ChannelMonitorDailyRollupUpsert {
+	u.Set(channelmonitordailyrollup.FieldSumOutputTokens, v)
+	return u
+}
+
+// UpdateSumOutputTokens sets the "sum_output_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorDailyRollupUpsert) UpdateSumOutputTokens() *ChannelMonitorDailyRollupUpsert {
+	u.SetExcluded(channelmonitordailyrollup.FieldSumOutputTokens)
+	return u
+}
+
+// AddSumOutputTokens adds v to the "sum_output_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsert) AddSumOutputTokens(v int64) *ChannelMonitorDailyRollupUpsert {
+	u.Add(channelmonitordailyrollup.FieldSumOutputTokens, v)
+	return u
+}
+
+// SetSumCost sets the "sum_cost" field.
+func (u *ChannelMonitorDailyRollupUpsert) SetSumCost(v float64) *ChannelMonitorDailyRollupUpsert {
+	u.Set(channelmonitordailyrollup.FieldSumCost, v)
+	return u
+}
+
+// UpdateSumCost sets the "sum_cost" field to the value that was provided on create.
+func (u *ChannelMonitorDailyRollupUpsert) UpdateSumCost() *ChannelMonitorDailyRollupUpsert {
+	u.SetExcluded(channelmonitordailyrollup.FieldSumCost)
+	return u
+}
+
+// AddSumCost adds v to the "sum_cost" field.
+func (u *ChannelMonitorDailyRollupUpsert) AddSumCost(v float64) *ChannelMonitorDailyRollupUpsert {
+	u.Add(channelmonitordailyrollup.FieldSumCost, v)
 	return u
 }
 
@@ -998,6 +1127,69 @@ func (u *ChannelMonitorDailyRollupUpsertOne) AddCountPingLatency(v int) *Channel
 func (u *ChannelMonitorDailyRollupUpsertOne) UpdateCountPingLatency() *ChannelMonitorDailyRollupUpsertOne {
 	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
 		s.UpdateCountPingLatency()
+	})
+}
+
+// SetSumInputTokens sets the "sum_input_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsertOne) SetSumInputTokens(v int64) *ChannelMonitorDailyRollupUpsertOne {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.SetSumInputTokens(v)
+	})
+}
+
+// AddSumInputTokens adds v to the "sum_input_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsertOne) AddSumInputTokens(v int64) *ChannelMonitorDailyRollupUpsertOne {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.AddSumInputTokens(v)
+	})
+}
+
+// UpdateSumInputTokens sets the "sum_input_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorDailyRollupUpsertOne) UpdateSumInputTokens() *ChannelMonitorDailyRollupUpsertOne {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.UpdateSumInputTokens()
+	})
+}
+
+// SetSumOutputTokens sets the "sum_output_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsertOne) SetSumOutputTokens(v int64) *ChannelMonitorDailyRollupUpsertOne {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.SetSumOutputTokens(v)
+	})
+}
+
+// AddSumOutputTokens adds v to the "sum_output_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsertOne) AddSumOutputTokens(v int64) *ChannelMonitorDailyRollupUpsertOne {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.AddSumOutputTokens(v)
+	})
+}
+
+// UpdateSumOutputTokens sets the "sum_output_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorDailyRollupUpsertOne) UpdateSumOutputTokens() *ChannelMonitorDailyRollupUpsertOne {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.UpdateSumOutputTokens()
+	})
+}
+
+// SetSumCost sets the "sum_cost" field.
+func (u *ChannelMonitorDailyRollupUpsertOne) SetSumCost(v float64) *ChannelMonitorDailyRollupUpsertOne {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.SetSumCost(v)
+	})
+}
+
+// AddSumCost adds v to the "sum_cost" field.
+func (u *ChannelMonitorDailyRollupUpsertOne) AddSumCost(v float64) *ChannelMonitorDailyRollupUpsertOne {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.AddSumCost(v)
+	})
+}
+
+// UpdateSumCost sets the "sum_cost" field to the value that was provided on create.
+func (u *ChannelMonitorDailyRollupUpsertOne) UpdateSumCost() *ChannelMonitorDailyRollupUpsertOne {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.UpdateSumCost()
 	})
 }
 
@@ -1468,6 +1660,69 @@ func (u *ChannelMonitorDailyRollupUpsertBulk) AddCountPingLatency(v int) *Channe
 func (u *ChannelMonitorDailyRollupUpsertBulk) UpdateCountPingLatency() *ChannelMonitorDailyRollupUpsertBulk {
 	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
 		s.UpdateCountPingLatency()
+	})
+}
+
+// SetSumInputTokens sets the "sum_input_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsertBulk) SetSumInputTokens(v int64) *ChannelMonitorDailyRollupUpsertBulk {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.SetSumInputTokens(v)
+	})
+}
+
+// AddSumInputTokens adds v to the "sum_input_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsertBulk) AddSumInputTokens(v int64) *ChannelMonitorDailyRollupUpsertBulk {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.AddSumInputTokens(v)
+	})
+}
+
+// UpdateSumInputTokens sets the "sum_input_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorDailyRollupUpsertBulk) UpdateSumInputTokens() *ChannelMonitorDailyRollupUpsertBulk {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.UpdateSumInputTokens()
+	})
+}
+
+// SetSumOutputTokens sets the "sum_output_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsertBulk) SetSumOutputTokens(v int64) *ChannelMonitorDailyRollupUpsertBulk {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.SetSumOutputTokens(v)
+	})
+}
+
+// AddSumOutputTokens adds v to the "sum_output_tokens" field.
+func (u *ChannelMonitorDailyRollupUpsertBulk) AddSumOutputTokens(v int64) *ChannelMonitorDailyRollupUpsertBulk {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.AddSumOutputTokens(v)
+	})
+}
+
+// UpdateSumOutputTokens sets the "sum_output_tokens" field to the value that was provided on create.
+func (u *ChannelMonitorDailyRollupUpsertBulk) UpdateSumOutputTokens() *ChannelMonitorDailyRollupUpsertBulk {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.UpdateSumOutputTokens()
+	})
+}
+
+// SetSumCost sets the "sum_cost" field.
+func (u *ChannelMonitorDailyRollupUpsertBulk) SetSumCost(v float64) *ChannelMonitorDailyRollupUpsertBulk {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.SetSumCost(v)
+	})
+}
+
+// AddSumCost adds v to the "sum_cost" field.
+func (u *ChannelMonitorDailyRollupUpsertBulk) AddSumCost(v float64) *ChannelMonitorDailyRollupUpsertBulk {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.AddSumCost(v)
+	})
+}
+
+// UpdateSumCost sets the "sum_cost" field to the value that was provided on create.
+func (u *ChannelMonitorDailyRollupUpsertBulk) UpdateSumCost() *ChannelMonitorDailyRollupUpsertBulk {
+	return u.Update(func(s *ChannelMonitorDailyRollupUpsert) {
+		s.UpdateSumCost()
 	})
 }
 

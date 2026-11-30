@@ -2,9 +2,39 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"strings"
 )
+
+func normalizeAuthenticityEveryN(n int) int {
+	if n < 5 {
+		return 10
+	}
+	if n > 1000 {
+		return 1000
+	}
+	return n
+}
+
+func validateAuthenticityConfig(enabled bool, everyN int, provider, checkMode, bodyMode string) error {
+	if !enabled {
+		return nil
+	}
+	if everyN == 0 {
+		everyN = 10
+	}
+	if everyN < 5 || everyN > 1000 {
+		return fmt.Errorf("authenticity_every_n must be in [5, 1000]")
+	}
+	if !providerSupportsProbe(provider) || defaultCheckMode(checkMode) == MonitorCheckModeQuota {
+		return fmt.Errorf("authenticity checks require an active probe provider and check mode")
+	}
+	if bodyMode == MonitorBodyOverrideModeReplace {
+		return fmt.Errorf("authenticity checks are incompatible with replace body mode")
+	}
+	return nil
+}
 
 // 渠道监控参数校验与归一化辅助函数。
 // 校验失败一律返回 channel_monitor_const.go 中预定义的 Err* 错误，错误信息不含具体 IP/hostname，避免泄露内网拓扑。

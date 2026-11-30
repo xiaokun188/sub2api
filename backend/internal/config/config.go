@@ -1771,7 +1771,7 @@ type JWTConfig struct {
 // TotpConfig TOTP 双因素认证配置
 type TotpConfig struct {
 	// EncryptionKey 用于加密 TOTP 密钥的 AES-256 密钥（32 字节 hex 编码）
-	// 如果为空，将自动生成一个随机密钥（仅适用于开发环境）
+	// 如果为空，将在数据目录中生成并保存一个随机密钥。
 	EncryptionKey string `mapstructure:"encryption_key"`
 	// EncryptionKeyConfigured 标记加密密钥是否为手动配置（非自动生成）
 	// 只有手动配置了密钥才允许在管理后台启用 TOTP 功能
@@ -2064,16 +2064,18 @@ func load(allowMissingJWTSecret bool) (*Config, error) {
 		cfg.Gateway.UserMessageQueue.Mode = ""
 	}
 
-	// Auto-generate TOTP encryption key if not set (32 bytes = 64 hex chars for AES-256)
+	// Reuse the generated key across config loads and restarts. An ephemeral key
+	// would make stored monitor API keys (and other encrypted secrets) unreadable.
 	cfg.Totp.EncryptionKey = strings.TrimSpace(cfg.Totp.EncryptionKey)
 	if cfg.Totp.EncryptionKey == "" {
-		key, err := generateJWTSecret(32) // Reuse the same random generation function
+		keyPath := generatedEncryptionKeyPath(viper.ConfigFileUsed())
+		key, err := loadOrCreateEncryptionKey(keyPath)
 		if err != nil {
-			return nil, fmt.Errorf("generate totp encryption key error: %w", err)
+			return nil, fmt.Errorf("load persistent encryption key: %w; configure TOTP_ENCRYPTION_KEY or a writable DATA_DIR", err)
 		}
 		cfg.Totp.EncryptionKey = key
 		cfg.Totp.EncryptionKeyConfigured = false
-		slog.Warn("TOTP encryption key auto-generated. Consider setting a fixed key for production.")
+		slog.Warn("Using a generated encryption key saved on disk; preserve this file with your data or configure TOTP_ENCRYPTION_KEY for production.", "path", keyPath)
 	} else {
 		cfg.Totp.EncryptionKeyConfigured = true
 	}

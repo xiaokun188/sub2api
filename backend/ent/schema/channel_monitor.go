@@ -107,6 +107,15 @@ func (ChannelMonitor) Fields() []ent.Field {
 		// body_override: 同 ChannelMonitorRequestTemplate.body_override
 		field.JSON("body_override", map[string]any{}).
 			Optional(),
+		field.Bool("authenticity_enabled").
+			Default(false).
+			Comment("Run model authenticity and capability probes alongside active health checks"),
+		field.Int("authenticity_every_n").
+			Default(10).
+			Range(5, 1000),
+		field.JSON("authenticity_models", []string{}).
+			Default([]string{}).
+			Comment("Models to include in authenticity checks; empty means primary_model"),
 	}
 }
 
@@ -115,6 +124,8 @@ func (ChannelMonitor) Edges() []ent.Edge {
 		edge.To("history", ChannelMonitorHistory.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		edge.To("daily_rollups", ChannelMonitorDailyRollup.Type).
+			Annotations(entsql.OnDelete(entsql.Cascade)),
+		edge.To("authenticity_checks", ChannelMonitorAuthenticityCheck.Type).
 			Annotations(entsql.OnDelete(entsql.Cascade)),
 		// 关联请求模板：模板被删除时 template_id 自动置空，
 		// 监控本身保留（继续用快照字段跑）。
@@ -133,5 +144,6 @@ func (ChannelMonitor) Indexes() []ent.Index {
 		index.Fields("group_name"),
 		index.Fields("template_id"),
 		index.Fields("account_id"),
+		index.Fields("authenticity_enabled"),
 	}
 }

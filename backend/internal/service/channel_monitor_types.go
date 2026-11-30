@@ -55,10 +55,13 @@ type ChannelMonitor struct {
 	AccountID *int64 // 关联账号 ID；账号删除后被 DB 置空（监控保留并报「账号未关联」）
 
 	// 请求自定义快照（来自模板拷贝 or 用户手填，运行时直接读取）
-	TemplateID       *int64            // 仅用于 UI 分组 + 一键应用，运行时不用
-	ExtraHeaders     map[string]string // 与 adapter 默认 headers 合并，用户优先
-	BodyOverrideMode string            // off / merge / replace
-	BodyOverride     map[string]any    // 仅 mode != off 时使用
+	TemplateID          *int64            // 仅用于 UI 分组 + 一键应用，运行时不用
+	ExtraHeaders        map[string]string // 与 adapter 默认 headers 合并，用户优先
+	BodyOverrideMode    string            // off / merge / replace
+	BodyOverride        map[string]any    // 仅 mode != off 时使用
+	AuthenticityEnabled bool
+	AuthenticityEveryN  int
+	AuthenticityModels  []string
 
 	// DuplicateOperationID is internal persistence metadata used to recover an
 	// already committed duplicate after an ambiguous idempotency-store failure.
@@ -82,22 +85,25 @@ type ChannelMonitorListParams struct {
 
 // ChannelMonitorCreateParams 创建参数。
 type ChannelMonitorCreateParams struct {
-	Name             string
-	Provider         string
-	APIMode          string
-	Endpoint         string
-	APIKey           string
-	PrimaryModel     string
-	ExtraModels      []string
-	GroupName        string
-	Enabled          bool
-	IntervalSeconds  int
-	JitterSeconds    int
-	CreatedBy        int64
-	TemplateID       *int64
-	ExtraHeaders     map[string]string
-	BodyOverrideMode string
-	BodyOverride     map[string]any
+	Name                string
+	Provider            string
+	APIMode             string
+	Endpoint            string
+	APIKey              string
+	PrimaryModel        string
+	ExtraModels         []string
+	GroupName           string
+	Enabled             bool
+	IntervalSeconds     int
+	JitterSeconds       int
+	CreatedBy           int64
+	TemplateID          *int64
+	ExtraHeaders        map[string]string
+	BodyOverrideMode    string
+	BodyOverride        map[string]any
+	AuthenticityEnabled bool
+	AuthenticityEveryN  int
+	AuthenticityModels  []string
 
 	// 配额模式：CheckMode 空串默认 probe；quota/quota_probe 必须关联账号。
 	CheckMode string
@@ -120,11 +126,14 @@ type ChannelMonitorUpdateParams struct {
 	// 自定义快照字段：指针为 nil 表示不更新，非 nil 覆盖
 	// TemplateID *(*int64)：用 ** 表达三态：nil=不更新；&nil=清空；&&id=设为 id。
 	// 简化处理：用 ClearTemplate 显式标志 + TemplateID（普通指针）
-	TemplateID       *int64
-	ClearTemplate    bool // true 时无视 TemplateID，把监控的 template_id 置空
-	ExtraHeaders     *map[string]string
-	BodyOverrideMode *string
-	BodyOverride     *map[string]any
+	TemplateID          *int64
+	ClearTemplate       bool // true 时无视 TemplateID，把监控的 template_id 置空
+	ExtraHeaders        *map[string]string
+	BodyOverrideMode    *string
+	BodyOverride        *map[string]any
+	AuthenticityEnabled *bool
+	AuthenticityEveryN  *int
+	AuthenticityModels  *[]string
 
 	// 配额模式：CheckMode nil = 不更新；AccountID nil = 不更新，
 	// 指向 0 = 清空关联（退回 probe 模式时由 CheckMode 分支兜底）。
@@ -141,11 +150,16 @@ type CheckResult struct {
 	Message       string
 	CheckedAt     time.Time
 	// Quota 配额模式附带快照（quota 模式唯一数据；quota_probe 挂在主模型行）。
-	Quota *domain.MonitorQuotaSnapshot
+	Quota               *domain.MonitorQuotaSnapshot
+	InputTokens         int
+	OutputTokens        int
+	CacheCreationTokens int
+	CacheReadTokens     int
 }
 
 // UserMonitorView 用户只读视图：监控概览（含主模型最近状态 + 7d 可用率 + 附加模型最近状态）。
 type UserMonitorView struct {
+	Capability           *MonitorCapabilitySummary
 	ID                   int64
 	Name                 string
 	Provider             string
@@ -199,14 +213,19 @@ type ModelDetail struct {
 
 // ChannelMonitorHistoryRow 历史记录入库行（service 层向 repository 提交的数据）。
 type ChannelMonitorHistoryRow struct {
-	MonitorID     int64
-	Model         string
-	Status        string
-	LatencyMs     *int
-	PingLatencyMs *int
-	Message       string
-	CheckedAt     time.Time
-	Quota         *domain.MonitorQuotaSnapshot
+	MonitorID           int64
+	Model               string
+	Status              string
+	LatencyMs           *int
+	PingLatencyMs       *int
+	Message             string
+	CheckedAt           time.Time
+	Quota               *domain.MonitorQuotaSnapshot
+	InputTokens         int
+	OutputTokens        int
+	CacheCreationTokens int
+	CacheReadTokens     int
+	Cost                float64
 }
 
 // ChannelMonitorHistoryEntry 历史记录查询返回行（含 ent 主键 ID）。
@@ -245,9 +264,47 @@ type ChannelMonitorAvailability struct {
 // PrimaryStatus / PrimaryLatencyMs 描述主模型最近状态；Availability7d 是主模型 7 天可用率；
 // ExtraModels 描述附加模型最近状态（用于 hover 展示）。
 type MonitorStatusSummary struct {
-	PrimaryStatus    string // 空字符串表示无历史
-	PrimaryLatencyMs *int
-	Availability7d   float64 // 0-100，无历史时为 0
-	ExtraModels      []ExtraModelStatus
-	LatestQuota      *domain.MonitorQuotaSnapshot // 主模型最近配额快照（配额模式）
+	PrimaryStatus       string // 空字符串表示无历史
+	PrimaryLatencyMs    *int
+	Availability7d      float64 // 0-100，无历史时为 0
+	ExtraModels         []ExtraModelStatus
+	LatestQuota         *domain.MonitorQuotaSnapshot // 主模型最近配额快照（配额模式）
+	AuthenticityVerdict string
+	AuthenticityScore   *int
+}
+
+const (
+	AuthenticityVerdictAuthentic   = "authentic"
+	AuthenticityVerdictSuspicious  = "suspicious"
+	AuthenticityVerdictCounterfeit = "counterfeit"
+	AuthenticityVerdictUnknown     = "unknown"
+)
+
+type AuthenticitySignal struct {
+	Signal string `json:"signal"`
+	Result string `json:"result"`
+	Weight int    `json:"weight"`
+	Detail string `json:"detail"`
+}
+
+type AuthenticityResult struct {
+	MonitorID int64                `json:"monitor_id"`
+	Model     string               `json:"model"`
+	Verdict   string               `json:"verdict"`
+	Score     int                  `json:"score"`
+	Signals   []AuthenticitySignal `json:"signals"`
+	LatencyMs *int                 `json:"latency_ms"`
+	Cost      float64              `json:"cost"`
+	CheckedAt time.Time            `json:"checked_at"`
+}
+
+type AuthenticityHistoryEntry struct {
+	ID        int64                `json:"id"`
+	Model     string               `json:"model"`
+	Verdict   string               `json:"verdict"`
+	Score     int                  `json:"score"`
+	Signals   []AuthenticitySignal `json:"signals"`
+	LatencyMs *int                 `json:"latency_ms"`
+	Cost      float64              `json:"cost"`
+	CheckedAt time.Time            `json:"checked_at"`
 }

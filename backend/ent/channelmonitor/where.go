@@ -140,6 +140,16 @@ func BodyOverrideMode(v string) predicate.ChannelMonitor {
 	return predicate.ChannelMonitor(sql.FieldEQ(FieldBodyOverrideMode, v))
 }
 
+// AuthenticityEnabled applies equality check predicate on the "authenticity_enabled" field. It's identical to AuthenticityEnabledEQ.
+func AuthenticityEnabled(v bool) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldEQ(FieldAuthenticityEnabled, v))
+}
+
+// AuthenticityEveryN applies equality check predicate on the "authenticity_every_n" field. It's identical to AuthenticityEveryNEQ.
+func AuthenticityEveryN(v int) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldEQ(FieldAuthenticityEveryN, v))
+}
+
 // CreatedAtEQ applies the EQ predicate on the "created_at" field.
 func CreatedAtEQ(v time.Time) predicate.ChannelMonitor {
 	return predicate.ChannelMonitor(sql.FieldEQ(FieldCreatedAt, v))
@@ -1040,6 +1050,56 @@ func BodyOverrideNotNil() predicate.ChannelMonitor {
 	return predicate.ChannelMonitor(sql.FieldNotNull(FieldBodyOverride))
 }
 
+// AuthenticityEnabledEQ applies the EQ predicate on the "authenticity_enabled" field.
+func AuthenticityEnabledEQ(v bool) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldEQ(FieldAuthenticityEnabled, v))
+}
+
+// AuthenticityEnabledNEQ applies the NEQ predicate on the "authenticity_enabled" field.
+func AuthenticityEnabledNEQ(v bool) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldNEQ(FieldAuthenticityEnabled, v))
+}
+
+// AuthenticityEveryNEQ applies the EQ predicate on the "authenticity_every_n" field.
+func AuthenticityEveryNEQ(v int) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldEQ(FieldAuthenticityEveryN, v))
+}
+
+// AuthenticityEveryNNEQ applies the NEQ predicate on the "authenticity_every_n" field.
+func AuthenticityEveryNNEQ(v int) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldNEQ(FieldAuthenticityEveryN, v))
+}
+
+// AuthenticityEveryNIn applies the In predicate on the "authenticity_every_n" field.
+func AuthenticityEveryNIn(vs ...int) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldIn(FieldAuthenticityEveryN, vs...))
+}
+
+// AuthenticityEveryNNotIn applies the NotIn predicate on the "authenticity_every_n" field.
+func AuthenticityEveryNNotIn(vs ...int) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldNotIn(FieldAuthenticityEveryN, vs...))
+}
+
+// AuthenticityEveryNGT applies the GT predicate on the "authenticity_every_n" field.
+func AuthenticityEveryNGT(v int) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldGT(FieldAuthenticityEveryN, v))
+}
+
+// AuthenticityEveryNGTE applies the GTE predicate on the "authenticity_every_n" field.
+func AuthenticityEveryNGTE(v int) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldGTE(FieldAuthenticityEveryN, v))
+}
+
+// AuthenticityEveryNLT applies the LT predicate on the "authenticity_every_n" field.
+func AuthenticityEveryNLT(v int) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldLT(FieldAuthenticityEveryN, v))
+}
+
+// AuthenticityEveryNLTE applies the LTE predicate on the "authenticity_every_n" field.
+func AuthenticityEveryNLTE(v int) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(sql.FieldLTE(FieldAuthenticityEveryN, v))
+}
+
 // HasHistory applies the HasEdge predicate on the "history" edge.
 func HasHistory() predicate.ChannelMonitor {
 	return predicate.ChannelMonitor(func(s *sql.Selector) {
@@ -1078,6 +1138,29 @@ func HasDailyRollups() predicate.ChannelMonitor {
 func HasDailyRollupsWith(preds ...predicate.ChannelMonitorDailyRollup) predicate.ChannelMonitor {
 	return predicate.ChannelMonitor(func(s *sql.Selector) {
 		step := newDailyRollupsStep()
+		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
+			for _, p := range preds {
+				p(s)
+			}
+		})
+	})
+}
+
+// HasAuthenticityChecks applies the HasEdge predicate on the "authenticity_checks" edge.
+func HasAuthenticityChecks() predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(func(s *sql.Selector) {
+		step := sqlgraph.NewStep(
+			sqlgraph.From(Table, FieldID),
+			sqlgraph.Edge(sqlgraph.O2M, false, AuthenticityChecksTable, AuthenticityChecksColumn),
+		)
+		sqlgraph.HasNeighbors(s, step)
+	})
+}
+
+// HasAuthenticityChecksWith applies the HasEdge predicate on the "authenticity_checks" edge with a given conditions (other predicates).
+func HasAuthenticityChecksWith(preds ...predicate.ChannelMonitorAuthenticityCheck) predicate.ChannelMonitor {
+	return predicate.ChannelMonitor(func(s *sql.Selector) {
+		step := newAuthenticityChecksStep()
 		sqlgraph.HasNeighborsWith(s, step, func(s *sql.Selector) {
 			for _, p := range preds {
 				p(s)

@@ -65,13 +65,19 @@ type ChannelMonitorRunner struct {
 	inFlightMu sync.Mutex
 }
 
+type authenticityRunnerSvc interface {
+	RunAuthenticityCheck(ctx context.Context, id int64) ([]*AuthenticityResult, error)
+}
+
 // scheduledMonitor 单个监控的运行时上下文。
 type scheduledMonitor struct {
-	id       int64
-	name     string
-	interval time.Duration
-	jitter   time.Duration // 每轮 ± [0, jitter] 的均匀随机偏移；0 = 固定间隔
-	cancel   context.CancelFunc
+	id        int64
+	name      string
+	interval  time.Duration
+	jitter    time.Duration // 每轮 ± [0, jitter] 的均匀随机偏移；0 = 固定间隔
+	cancel    context.CancelFunc
+	checks    uint64
+	authEvery int
 }
 
 // nextDelay 计算下一次触发的等待时长：interval ± [0, jitter] 的均匀随机偏移。
@@ -189,6 +195,9 @@ func (r *ChannelMonitorRunner) Schedule(m *ChannelMonitor) {
 		interval: interval,
 		jitter:   jitter,
 		cancel:   cancel,
+	}
+	if m.AuthenticityEnabled {
+		task.authEvery = normalizeAuthenticityEveryN(m.AuthenticityEveryN)
 	}
 	r.tasks[m.ID] = task
 	r.wg.Add(1)
@@ -318,5 +327,19 @@ func (r *ChannelMonitorRunner) runOne(id int64, name string) {
 		}
 		slog.Warn("channel_monitor: run check failed",
 			"monitor_id", id, "name", name, "error", err)
+	}
+	r.mu.Lock()
+	task := r.tasks[id]
+	if task != nil {
+		task.checks++
+	}
+	shouldAuth := task != nil && task.authEvery >= 5 && task.checks%uint64(task.authEvery) == 0
+	r.mu.Unlock()
+	if shouldAuth {
+		if authSvc, ok := r.svc.(authenticityRunnerSvc); ok {
+			if _, err := authSvc.RunAuthenticityCheck(ctx, id); err != nil {
+				slog.Warn("channel_monitor: authenticity check failed", "monitor_id", id, "name", name, "error", err)
+			}
+		}
 	}
 }

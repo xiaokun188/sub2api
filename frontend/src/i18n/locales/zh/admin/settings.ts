@@ -31,6 +31,8 @@ export default {
           hideThroughput: '对用户隐藏吞吐速率（RPM / TPM）',
           hideThroughputHint:
             '开启后，用户端渠道监控页面与用户 API 不返回 RPM/TPM，避免用「速率 × 时间窗」反推集群规模。管理员仍可见完整指标；错误率、延迟、缓存率照常展示。',
+          showAuthenticity: '向用户展示降智检测状态',
+          showAuthenticityHint: '默认在 V1、V2 渠道状态展示降智检测区域及最近 20 次能力初筛结果；无记录时显示未知或未开启。V2 需绑定检测源，仅展示已有记录，不启动主动探测。',
           showQuota: '向用户展示渠道用量/余额',
           showQuotaHint:
             '开启后，配额模式的渠道监控会在用户端渠道状态页展示关联账号的用量滚动窗口/余额。默认关闭；管理员始终可见。',

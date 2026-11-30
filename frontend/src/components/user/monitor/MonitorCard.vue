@@ -73,6 +73,8 @@
       :buckets="item.timeline"
       :countdown-seconds="countdownSeconds"
     />
+
+    <MonitorCapabilityStatus v-if="capabilityVisible" :summary="item.capability" />
   </button>
 </template>
 
@@ -84,7 +86,8 @@ import {
   useChannelMonitorFormat,
   providerGradient,
 } from '@/composables/useChannelMonitorFormat'
-import { isChannelMonitorQuotaVisible } from '@/utils/featureFlags'
+import { isChannelMonitorQuotaVisible, isChannelMonitorAuthenticityVisible } from '@/utils/featureFlags'
+import MonitorCapabilityStatus from './MonitorCapabilityStatus.vue'
 import ProviderIcon from './ProviderIcon.vue'
 import MonitorMetricPair from './MonitorMetricPair.vue'
 import MonitorAvailabilityRow from './MonitorAvailabilityRow.vue'
@@ -132,6 +135,8 @@ const providerTintClass = computed(() =>
 const quotaVisible = computed(
   () => isChannelMonitorQuotaVisible() && !!props.item.latest_quota
 )
+
+const capabilityVisible = computed(() => isChannelMonitorAuthenticityVisible())
 
 const availabilityLabel = computed(() => {
   const win = t(`channelStatus.windowTab.${props.window}`)

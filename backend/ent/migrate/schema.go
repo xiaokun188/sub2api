@@ -640,6 +640,9 @@ var (
 		{Name: "extra_headers", Type: field.TypeJSON},
 		{Name: "body_override_mode", Type: field.TypeString, Size: 10, Default: "off"},
 		{Name: "body_override", Type: field.TypeJSON, Nullable: true},
+		{Name: "authenticity_enabled", Type: field.TypeBool, Default: false},
+		{Name: "authenticity_every_n", Type: field.TypeInt, Default: 10},
+		{Name: "authenticity_models", Type: field.TypeJSON},
 		{Name: "template_id", Type: field.TypeInt64, Nullable: true},
 	}
 	// ChannelMonitorsTable holds the schema information for the "channel_monitors" table.
@@ -650,7 +653,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "channel_monitors_channel_monitor_request_templates_request_template",
-				Columns:    []*schema.Column{ChannelMonitorsColumns[21]},
+				Columns:    []*schema.Column{ChannelMonitorsColumns[24]},
 				RefColumns: []*schema.Column{ChannelMonitorRequestTemplatesColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -679,12 +682,57 @@ var (
 			{
 				Name:    "channelmonitor_template_id",
 				Unique:  false,
-				Columns: []*schema.Column{ChannelMonitorsColumns[21]},
+				Columns: []*schema.Column{ChannelMonitorsColumns[24]},
 			},
 			{
 				Name:    "channelmonitor_account_id",
 				Unique:  false,
 				Columns: []*schema.Column{ChannelMonitorsColumns[6]},
+			},
+			{
+				Name:    "channelmonitor_authenticity_enabled",
+				Unique:  false,
+				Columns: []*schema.Column{ChannelMonitorsColumns[21]},
+			},
+		},
+	}
+	// ChannelMonitorAuthenticityChecksColumns holds the columns for the "channel_monitor_authenticity_checks" table.
+	ChannelMonitorAuthenticityChecksColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeInt64, Increment: true},
+		{Name: "created_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "updated_at", Type: field.TypeTime, SchemaType: map[string]string{"postgres": "timestamptz"}},
+		{Name: "model", Type: field.TypeString, Size: 200},
+		{Name: "verdict", Type: field.TypeEnum, Enums: []string{"authentic", "suspicious", "counterfeit", "unknown"}},
+		{Name: "score", Type: field.TypeInt},
+		{Name: "signals", Type: field.TypeJSON},
+		{Name: "latency_ms", Type: field.TypeInt, Nullable: true},
+		{Name: "cost", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "numeric(20,10)"}},
+		{Name: "checked_at", Type: field.TypeTime},
+		{Name: "monitor_id", Type: field.TypeInt64},
+	}
+	// ChannelMonitorAuthenticityChecksTable holds the schema information for the "channel_monitor_authenticity_checks" table.
+	ChannelMonitorAuthenticityChecksTable = &schema.Table{
+		Name:       "channel_monitor_authenticity_checks",
+		Columns:    ChannelMonitorAuthenticityChecksColumns,
+		PrimaryKey: []*schema.Column{ChannelMonitorAuthenticityChecksColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "channel_monitor_authenticity_checks_channel_monitors_authenticity_checks",
+				Columns:    []*schema.Column{ChannelMonitorAuthenticityChecksColumns[10]},
+				RefColumns: []*schema.Column{ChannelMonitorsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "channelmonitorauthenticitycheck_monitor_id_model_checked_at",
+				Unique:  false,
+				Columns: []*schema.Column{ChannelMonitorAuthenticityChecksColumns[10], ChannelMonitorAuthenticityChecksColumns[3], ChannelMonitorAuthenticityChecksColumns[9]},
+			},
+			{
+				Name:    "channelmonitorauthenticitycheck_checked_at",
+				Unique:  false,
+				Columns: []*schema.Column{ChannelMonitorAuthenticityChecksColumns[9]},
 			},
 		},
 	}
@@ -703,6 +751,9 @@ var (
 		{Name: "count_latency", Type: field.TypeInt, Default: 0},
 		{Name: "sum_ping_latency_ms", Type: field.TypeInt64, Default: 0},
 		{Name: "count_ping_latency", Type: field.TypeInt, Default: 0},
+		{Name: "sum_input_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "sum_output_tokens", Type: field.TypeInt64, Default: 0},
+		{Name: "sum_cost", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "numeric(20,10)"}},
 		{Name: "computed_at", Type: field.TypeTime},
 		{Name: "monitor_id", Type: field.TypeInt64},
 	}
@@ -714,7 +765,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "channel_monitor_daily_rollups_channel_monitors_daily_rollups",
-				Columns:    []*schema.Column{ChannelMonitorDailyRollupsColumns[14]},
+				Columns:    []*schema.Column{ChannelMonitorDailyRollupsColumns[17]},
 				RefColumns: []*schema.Column{ChannelMonitorsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -723,7 +774,7 @@ var (
 			{
 				Name:    "channelmonitordailyrollup_monitor_id_model_bucket_date",
 				Unique:  true,
-				Columns: []*schema.Column{ChannelMonitorDailyRollupsColumns[14], ChannelMonitorDailyRollupsColumns[1], ChannelMonitorDailyRollupsColumns[2]},
+				Columns: []*schema.Column{ChannelMonitorDailyRollupsColumns[17], ChannelMonitorDailyRollupsColumns[1], ChannelMonitorDailyRollupsColumns[2]},
 			},
 			{
 				Name:    "channelmonitordailyrollup_bucket_date",
@@ -741,6 +792,11 @@ var (
 		{Name: "ping_latency_ms", Type: field.TypeInt, Nullable: true},
 		{Name: "message", Type: field.TypeString, Nullable: true, Size: 500, Default: ""},
 		{Name: "quota", Type: field.TypeJSON, Nullable: true},
+		{Name: "input_tokens", Type: field.TypeInt, Default: 0},
+		{Name: "output_tokens", Type: field.TypeInt, Default: 0},
+		{Name: "cache_creation_tokens", Type: field.TypeInt, Default: 0},
+		{Name: "cache_read_tokens", Type: field.TypeInt, Default: 0},
+		{Name: "cost", Type: field.TypeFloat64, Default: 0, SchemaType: map[string]string{"postgres": "numeric(20,10)"}},
 		{Name: "checked_at", Type: field.TypeTime},
 		{Name: "monitor_id", Type: field.TypeInt64},
 	}
@@ -752,7 +808,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "channel_monitor_histories_channel_monitors_history",
-				Columns:    []*schema.Column{ChannelMonitorHistoriesColumns[8]},
+				Columns:    []*schema.Column{ChannelMonitorHistoriesColumns[13]},
 				RefColumns: []*schema.Column{ChannelMonitorsColumns[0]},
 				OnDelete:   schema.Cascade,
 			},
@@ -761,12 +817,12 @@ var (
 			{
 				Name:    "channelmonitorhistory_monitor_id_model_checked_at",
 				Unique:  false,
-				Columns: []*schema.Column{ChannelMonitorHistoriesColumns[8], ChannelMonitorHistoriesColumns[1], ChannelMonitorHistoriesColumns[7]},
+				Columns: []*schema.Column{ChannelMonitorHistoriesColumns[13], ChannelMonitorHistoriesColumns[1], ChannelMonitorHistoriesColumns[12]},
 			},
 			{
 				Name:    "channelmonitorhistory_checked_at",
 				Unique:  false,
-				Columns: []*schema.Column{ChannelMonitorHistoriesColumns[7]},
+				Columns: []*schema.Column{ChannelMonitorHistoriesColumns[12]},
 			},
 		},
 	}
@@ -2105,6 +2161,7 @@ var (
 		BatchImageItemsTable,
 		BatchImageJobsTable,
 		ChannelMonitorsTable,
+		ChannelMonitorAuthenticityChecksTable,
 		ChannelMonitorDailyRollupsTable,
 		ChannelMonitorHistoriesTable,
 		ChannelMonitorRequestTemplatesTable,
@@ -2180,6 +2237,10 @@ func init() {
 	ChannelMonitorsTable.ForeignKeys[0].RefTable = ChannelMonitorRequestTemplatesTable
 	ChannelMonitorsTable.Annotation = &entsql.Annotation{
 		Table: "channel_monitors",
+	}
+	ChannelMonitorAuthenticityChecksTable.ForeignKeys[0].RefTable = ChannelMonitorsTable
+	ChannelMonitorAuthenticityChecksTable.Annotation = &entsql.Annotation{
+		Table: "channel_monitor_authenticity_checks",
 	}
 	ChannelMonitorDailyRollupsTable.ForeignKeys[0].RefTable = ChannelMonitorsTable
 	ChannelMonitorDailyRollupsTable.Annotation = &entsql.Annotation{

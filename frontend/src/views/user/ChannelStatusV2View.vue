@@ -155,6 +155,9 @@
             role="group"
             :aria-label="t('channelMonitorV2.trendView.label')"
           >
+            <button type="button" class="tab !px-2 !py-1 text-xs" :class="trendView === 'cards' ? 'tab-active' : ''" @click="trendView = 'cards'">
+              {{ t('channelMonitorV2.trendView.cards') }}
+            </button>
             <button
               type="button"
               class="tab !px-2 !py-1 text-xs"
@@ -254,12 +257,19 @@
           :coverage="snapshot?.coverage || null"
           :loading="loading && !snapshot"
         />
+        <RelayStatusCards
+          v-else-if="matrix && trendView === 'cards'"
+          :rows="matrixRows"
+          :coverage="matrix.coverage"
+          :show-capability="showCapability"
+        />
         <RelayPulseMatrix
           v-else-if="matrix"
           :rows="matrixRows"
           :coverage="matrix.coverage"
           :health-mode="healthMode"
           :show-throughput="showThroughput"
+          :show-capability="showCapability"
         />
         <div
           v-else-if="loading"
@@ -470,10 +480,11 @@ import MetricCell from '@/features/channel-monitor-v2/MetricCell.vue'
 import MonitorRankBadge from '@/features/channel-monitor-v2/MonitorRankBadge.vue'
 import MonitorTrendChart from '@/features/channel-monitor-v2/MonitorTrendChart.vue'
 import RelayPulseMatrix from '@/features/channel-monitor-v2/RelayPulseMatrix.vue'
+import RelayStatusCards from '@/features/channel-monitor-v2/RelayStatusCards.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useAppStore } from '@/stores/app'
 import { extractApiErrorMessage } from '@/utils/apiError'
-import { isChannelMonitorThroughputHidden, isChannelMonitorUserRankingHidden } from '@/utils/featureFlags'
+import { isChannelMonitorThroughputHidden, isChannelMonitorUserRankingHidden, isChannelMonitorAuthenticityVisible } from '@/utils/featureFlags'
 import * as api from '@/api/channelMonitorV2'
 import type {
   HealthState,
@@ -503,7 +514,7 @@ import {
 
 type Tab = 'models' | 'errors' | 'users'
 type HealthMode = 'overall' | 'success' | 'ttft' | 'cache'
-type TrendView = 'pulse' | 'line'
+type TrendView = 'pulse' | 'line' | 'cards'
 
 const route = useRoute()
 const router = useRouter()
@@ -513,6 +524,7 @@ const { t, te, locale } = useI18n()
 const isAdmin = computed(() => authStore.isAdmin)
 /** Admins always see RPM/TPM; users honor the hide-throughput system setting. */
 const showThroughput = computed(() => isAdmin.value || !isChannelMonitorThroughputHidden())
+const showCapability = computed(() => isAdmin.value || isChannelMonitorAuthenticityVisible())
 /** Admins always see ranking; users honor the hide-user-ranking system setting. */
 const showUserRanking = computed(() => isAdmin.value || !isChannelMonitorUserRankingHidden())
 
@@ -687,7 +699,8 @@ function parseHealthMode(value: unknown): HealthMode {
   return allowed.includes(value as HealthMode) ? (value as HealthMode) : 'overall'
 }
 function parseTrendView(value: unknown): TrendView {
-  return value === 'line' ? 'line' : 'pulse'
+  if (value === 'line' || value === 'pulse' || value === 'cards') return value
+  return showCapability.value ? 'cards' : 'pulse'
 }
 function syncQuery() {
   void router.replace({
@@ -698,7 +711,7 @@ function syncQuery() {
       model: filter.value.models.join(',') || undefined,
       group_by: matrixGroupBy.value,
       health_mode: healthMode.value,
-      trend_view: trendView.value === 'line' ? 'line' : undefined,
+      trend_view: trendView.value,
       tab: activeTab.value,
     },
   })

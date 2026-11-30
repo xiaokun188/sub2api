@@ -224,6 +224,11 @@ export function isChannelMonitorQuotaVisible(): boolean {
   return appStore.cachedPublicSettings?.channel_monitor_show_quota === true
 }
 
+/** Show the status area by default, including when an older backend omits the flag. */
+export function isChannelMonitorAuthenticityVisible(): boolean {
+  return useAppStore().cachedPublicSettings?.channel_monitor_show_authenticity !== false
+}
+
 /** Hide the user ranking tab on user-facing monitor v2. Admin always keeps it. */
 export function isChannelMonitorUserRankingHidden(): boolean {
   const appStore = useAppStore()

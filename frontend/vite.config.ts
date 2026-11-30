@@ -151,7 +151,8 @@ export default defineConfig(({ mode }) => {
     }
   },
     server: {
-      host: '0.0.0.0',
+      // Use a dual-stack listener so localhost works over both IPv4 and IPv6.
+      host: '::',
       port: devPort,
       proxy: {
         '/api': {

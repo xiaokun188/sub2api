@@ -13,6 +13,7 @@ import (
 	"entgo.io/ent/dialect/sql/sqljson"
 	"entgo.io/ent/schema/field"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitor"
+	"github.com/Wei-Shaw/sub2api/ent/channelmonitorauthenticitycheck"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitordailyrollup"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorhistory"
 	"github.com/Wei-Shaw/sub2api/ent/channelmonitorrequesttemplate"
@@ -344,6 +345,53 @@ func (_u *ChannelMonitorUpdate) ClearBodyOverride() *ChannelMonitorUpdate {
 	return _u
 }
 
+// SetAuthenticityEnabled sets the "authenticity_enabled" field.
+func (_u *ChannelMonitorUpdate) SetAuthenticityEnabled(v bool) *ChannelMonitorUpdate {
+	_u.mutation.SetAuthenticityEnabled(v)
+	return _u
+}
+
+// SetNillableAuthenticityEnabled sets the "authenticity_enabled" field if the given value is not nil.
+func (_u *ChannelMonitorUpdate) SetNillableAuthenticityEnabled(v *bool) *ChannelMonitorUpdate {
+	if v != nil {
+		_u.SetAuthenticityEnabled(*v)
+	}
+	return _u
+}
+
+// SetAuthenticityEveryN sets the "authenticity_every_n" field.
+func (_u *ChannelMonitorUpdate) SetAuthenticityEveryN(v int) *ChannelMonitorUpdate {
+	_u.mutation.ResetAuthenticityEveryN()
+	_u.mutation.SetAuthenticityEveryN(v)
+	return _u
+}
+
+// SetNillableAuthenticityEveryN sets the "authenticity_every_n" field if the given value is not nil.
+func (_u *ChannelMonitorUpdate) SetNillableAuthenticityEveryN(v *int) *ChannelMonitorUpdate {
+	if v != nil {
+		_u.SetAuthenticityEveryN(*v)
+	}
+	return _u
+}
+
+// AddAuthenticityEveryN adds value to the "authenticity_every_n" field.
+func (_u *ChannelMonitorUpdate) AddAuthenticityEveryN(v int) *ChannelMonitorUpdate {
+	_u.mutation.AddAuthenticityEveryN(v)
+	return _u
+}
+
+// SetAuthenticityModels sets the "authenticity_models" field.
+func (_u *ChannelMonitorUpdate) SetAuthenticityModels(v []string) *ChannelMonitorUpdate {
+	_u.mutation.SetAuthenticityModels(v)
+	return _u
+}
+
+// AppendAuthenticityModels appends value to the "authenticity_models" field.
+func (_u *ChannelMonitorUpdate) AppendAuthenticityModels(v []string) *ChannelMonitorUpdate {
+	_u.mutation.AppendAuthenticityModels(v)
+	return _u
+}
+
 // AddHistoryIDs adds the "history" edge to the ChannelMonitorHistory entity by IDs.
 func (_u *ChannelMonitorUpdate) AddHistoryIDs(ids ...int64) *ChannelMonitorUpdate {
 	_u.mutation.AddHistoryIDs(ids...)
@@ -372,6 +420,21 @@ func (_u *ChannelMonitorUpdate) AddDailyRollups(v ...*ChannelMonitorDailyRollup)
 		ids[i] = v[i].ID
 	}
 	return _u.AddDailyRollupIDs(ids...)
+}
+
+// AddAuthenticityCheckIDs adds the "authenticity_checks" edge to the ChannelMonitorAuthenticityCheck entity by IDs.
+func (_u *ChannelMonitorUpdate) AddAuthenticityCheckIDs(ids ...int64) *ChannelMonitorUpdate {
+	_u.mutation.AddAuthenticityCheckIDs(ids...)
+	return _u
+}
+
+// AddAuthenticityChecks adds the "authenticity_checks" edges to the ChannelMonitorAuthenticityCheck entity.
+func (_u *ChannelMonitorUpdate) AddAuthenticityChecks(v ...*ChannelMonitorAuthenticityCheck) *ChannelMonitorUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAuthenticityCheckIDs(ids...)
 }
 
 // SetRequestTemplateID sets the "request_template" edge to the ChannelMonitorRequestTemplate entity by ID.
@@ -438,6 +501,27 @@ func (_u *ChannelMonitorUpdate) RemoveDailyRollups(v ...*ChannelMonitorDailyRoll
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveDailyRollupIDs(ids...)
+}
+
+// ClearAuthenticityChecks clears all "authenticity_checks" edges to the ChannelMonitorAuthenticityCheck entity.
+func (_u *ChannelMonitorUpdate) ClearAuthenticityChecks() *ChannelMonitorUpdate {
+	_u.mutation.ClearAuthenticityChecks()
+	return _u
+}
+
+// RemoveAuthenticityCheckIDs removes the "authenticity_checks" edge to ChannelMonitorAuthenticityCheck entities by IDs.
+func (_u *ChannelMonitorUpdate) RemoveAuthenticityCheckIDs(ids ...int64) *ChannelMonitorUpdate {
+	_u.mutation.RemoveAuthenticityCheckIDs(ids...)
+	return _u
+}
+
+// RemoveAuthenticityChecks removes "authenticity_checks" edges to ChannelMonitorAuthenticityCheck entities.
+func (_u *ChannelMonitorUpdate) RemoveAuthenticityChecks(v ...*ChannelMonitorAuthenticityCheck) *ChannelMonitorUpdate {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAuthenticityCheckIDs(ids...)
 }
 
 // ClearRequestTemplate clears the "request_template" edge to the ChannelMonitorRequestTemplate entity.
@@ -537,6 +621,11 @@ func (_u *ChannelMonitorUpdate) check() error {
 	if v, ok := _u.mutation.BodyOverrideMode(); ok {
 		if err := channelmonitor.BodyOverrideModeValidator(v); err != nil {
 			return &ValidationError{Name: "body_override_mode", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitor.body_override_mode": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.AuthenticityEveryN(); ok {
+		if err := channelmonitor.AuthenticityEveryNValidator(v); err != nil {
+			return &ValidationError{Name: "authenticity_every_n", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitor.authenticity_every_n": %w`, err)}
 		}
 	}
 	return nil
@@ -640,6 +729,23 @@ func (_u *ChannelMonitorUpdate) sqlSave(ctx context.Context) (_node int, err err
 	if _u.mutation.BodyOverrideCleared() {
 		_spec.ClearField(channelmonitor.FieldBodyOverride, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.AuthenticityEnabled(); ok {
+		_spec.SetField(channelmonitor.FieldAuthenticityEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AuthenticityEveryN(); ok {
+		_spec.SetField(channelmonitor.FieldAuthenticityEveryN, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedAuthenticityEveryN(); ok {
+		_spec.AddField(channelmonitor.FieldAuthenticityEveryN, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AuthenticityModels(); ok {
+		_spec.SetField(channelmonitor.FieldAuthenticityModels, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAuthenticityModels(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, channelmonitor.FieldAuthenticityModels, value)
+		})
+	}
 	if _u.mutation.HistoryCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -723,6 +829,51 @@ func (_u *ChannelMonitorUpdate) sqlSave(ctx context.Context) (_node int, err err
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(channelmonitordailyrollup.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AuthenticityChecksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   channelmonitor.AuthenticityChecksTable,
+			Columns: []string{channelmonitor.AuthenticityChecksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(channelmonitorauthenticitycheck.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAuthenticityChecksIDs(); len(nodes) > 0 && !_u.mutation.AuthenticityChecksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   channelmonitor.AuthenticityChecksTable,
+			Columns: []string{channelmonitor.AuthenticityChecksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(channelmonitorauthenticitycheck.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AuthenticityChecksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   channelmonitor.AuthenticityChecksTable,
+			Columns: []string{channelmonitor.AuthenticityChecksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(channelmonitorauthenticitycheck.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {
@@ -1091,6 +1242,53 @@ func (_u *ChannelMonitorUpdateOne) ClearBodyOverride() *ChannelMonitorUpdateOne 
 	return _u
 }
 
+// SetAuthenticityEnabled sets the "authenticity_enabled" field.
+func (_u *ChannelMonitorUpdateOne) SetAuthenticityEnabled(v bool) *ChannelMonitorUpdateOne {
+	_u.mutation.SetAuthenticityEnabled(v)
+	return _u
+}
+
+// SetNillableAuthenticityEnabled sets the "authenticity_enabled" field if the given value is not nil.
+func (_u *ChannelMonitorUpdateOne) SetNillableAuthenticityEnabled(v *bool) *ChannelMonitorUpdateOne {
+	if v != nil {
+		_u.SetAuthenticityEnabled(*v)
+	}
+	return _u
+}
+
+// SetAuthenticityEveryN sets the "authenticity_every_n" field.
+func (_u *ChannelMonitorUpdateOne) SetAuthenticityEveryN(v int) *ChannelMonitorUpdateOne {
+	_u.mutation.ResetAuthenticityEveryN()
+	_u.mutation.SetAuthenticityEveryN(v)
+	return _u
+}
+
+// SetNillableAuthenticityEveryN sets the "authenticity_every_n" field if the given value is not nil.
+func (_u *ChannelMonitorUpdateOne) SetNillableAuthenticityEveryN(v *int) *ChannelMonitorUpdateOne {
+	if v != nil {
+		_u.SetAuthenticityEveryN(*v)
+	}
+	return _u
+}
+
+// AddAuthenticityEveryN adds value to the "authenticity_every_n" field.
+func (_u *ChannelMonitorUpdateOne) AddAuthenticityEveryN(v int) *ChannelMonitorUpdateOne {
+	_u.mutation.AddAuthenticityEveryN(v)
+	return _u
+}
+
+// SetAuthenticityModels sets the "authenticity_models" field.
+func (_u *ChannelMonitorUpdateOne) SetAuthenticityModels(v []string) *ChannelMonitorUpdateOne {
+	_u.mutation.SetAuthenticityModels(v)
+	return _u
+}
+
+// AppendAuthenticityModels appends value to the "authenticity_models" field.
+func (_u *ChannelMonitorUpdateOne) AppendAuthenticityModels(v []string) *ChannelMonitorUpdateOne {
+	_u.mutation.AppendAuthenticityModels(v)
+	return _u
+}
+
 // AddHistoryIDs adds the "history" edge to the ChannelMonitorHistory entity by IDs.
 func (_u *ChannelMonitorUpdateOne) AddHistoryIDs(ids ...int64) *ChannelMonitorUpdateOne {
 	_u.mutation.AddHistoryIDs(ids...)
@@ -1119,6 +1317,21 @@ func (_u *ChannelMonitorUpdateOne) AddDailyRollups(v ...*ChannelMonitorDailyRoll
 		ids[i] = v[i].ID
 	}
 	return _u.AddDailyRollupIDs(ids...)
+}
+
+// AddAuthenticityCheckIDs adds the "authenticity_checks" edge to the ChannelMonitorAuthenticityCheck entity by IDs.
+func (_u *ChannelMonitorUpdateOne) AddAuthenticityCheckIDs(ids ...int64) *ChannelMonitorUpdateOne {
+	_u.mutation.AddAuthenticityCheckIDs(ids...)
+	return _u
+}
+
+// AddAuthenticityChecks adds the "authenticity_checks" edges to the ChannelMonitorAuthenticityCheck entity.
+func (_u *ChannelMonitorUpdateOne) AddAuthenticityChecks(v ...*ChannelMonitorAuthenticityCheck) *ChannelMonitorUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.AddAuthenticityCheckIDs(ids...)
 }
 
 // SetRequestTemplateID sets the "request_template" edge to the ChannelMonitorRequestTemplate entity by ID.
@@ -1185,6 +1398,27 @@ func (_u *ChannelMonitorUpdateOne) RemoveDailyRollups(v ...*ChannelMonitorDailyR
 		ids[i] = v[i].ID
 	}
 	return _u.RemoveDailyRollupIDs(ids...)
+}
+
+// ClearAuthenticityChecks clears all "authenticity_checks" edges to the ChannelMonitorAuthenticityCheck entity.
+func (_u *ChannelMonitorUpdateOne) ClearAuthenticityChecks() *ChannelMonitorUpdateOne {
+	_u.mutation.ClearAuthenticityChecks()
+	return _u
+}
+
+// RemoveAuthenticityCheckIDs removes the "authenticity_checks" edge to ChannelMonitorAuthenticityCheck entities by IDs.
+func (_u *ChannelMonitorUpdateOne) RemoveAuthenticityCheckIDs(ids ...int64) *ChannelMonitorUpdateOne {
+	_u.mutation.RemoveAuthenticityCheckIDs(ids...)
+	return _u
+}
+
+// RemoveAuthenticityChecks removes "authenticity_checks" edges to ChannelMonitorAuthenticityCheck entities.
+func (_u *ChannelMonitorUpdateOne) RemoveAuthenticityChecks(v ...*ChannelMonitorAuthenticityCheck) *ChannelMonitorUpdateOne {
+	ids := make([]int64, len(v))
+	for i := range v {
+		ids[i] = v[i].ID
+	}
+	return _u.RemoveAuthenticityCheckIDs(ids...)
 }
 
 // ClearRequestTemplate clears the "request_template" edge to the ChannelMonitorRequestTemplate entity.
@@ -1297,6 +1531,11 @@ func (_u *ChannelMonitorUpdateOne) check() error {
 	if v, ok := _u.mutation.BodyOverrideMode(); ok {
 		if err := channelmonitor.BodyOverrideModeValidator(v); err != nil {
 			return &ValidationError{Name: "body_override_mode", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitor.body_override_mode": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.AuthenticityEveryN(); ok {
+		if err := channelmonitor.AuthenticityEveryNValidator(v); err != nil {
+			return &ValidationError{Name: "authenticity_every_n", err: fmt.Errorf(`ent: validator failed for field "ChannelMonitor.authenticity_every_n": %w`, err)}
 		}
 	}
 	return nil
@@ -1417,6 +1656,23 @@ func (_u *ChannelMonitorUpdateOne) sqlSave(ctx context.Context) (_node *ChannelM
 	if _u.mutation.BodyOverrideCleared() {
 		_spec.ClearField(channelmonitor.FieldBodyOverride, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.AuthenticityEnabled(); ok {
+		_spec.SetField(channelmonitor.FieldAuthenticityEnabled, field.TypeBool, value)
+	}
+	if value, ok := _u.mutation.AuthenticityEveryN(); ok {
+		_spec.SetField(channelmonitor.FieldAuthenticityEveryN, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AddedAuthenticityEveryN(); ok {
+		_spec.AddField(channelmonitor.FieldAuthenticityEveryN, field.TypeInt, value)
+	}
+	if value, ok := _u.mutation.AuthenticityModels(); ok {
+		_spec.SetField(channelmonitor.FieldAuthenticityModels, field.TypeJSON, value)
+	}
+	if value, ok := _u.mutation.AppendedAuthenticityModels(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, channelmonitor.FieldAuthenticityModels, value)
+		})
+	}
 	if _u.mutation.HistoryCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.O2M,
@@ -1500,6 +1756,51 @@ func (_u *ChannelMonitorUpdateOne) sqlSave(ctx context.Context) (_node *ChannelM
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
 				IDSpec: sqlgraph.NewFieldSpec(channelmonitordailyrollup.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Add = append(_spec.Edges.Add, edge)
+	}
+	if _u.mutation.AuthenticityChecksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   channelmonitor.AuthenticityChecksTable,
+			Columns: []string{channelmonitor.AuthenticityChecksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(channelmonitorauthenticitycheck.FieldID, field.TypeInt64),
+			},
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.RemovedAuthenticityChecksIDs(); len(nodes) > 0 && !_u.mutation.AuthenticityChecksCleared() {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   channelmonitor.AuthenticityChecksTable,
+			Columns: []string{channelmonitor.AuthenticityChecksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(channelmonitorauthenticitycheck.FieldID, field.TypeInt64),
+			},
+		}
+		for _, k := range nodes {
+			edge.Target.Nodes = append(edge.Target.Nodes, k)
+		}
+		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
+	}
+	if nodes := _u.mutation.AuthenticityChecksIDs(); len(nodes) > 0 {
+		edge := &sqlgraph.EdgeSpec{
+			Rel:     sqlgraph.O2M,
+			Inverse: false,
+			Table:   channelmonitor.AuthenticityChecksTable,
+			Columns: []string{channelmonitor.AuthenticityChecksColumn},
+			Bidi:    false,
+			Target: &sqlgraph.EdgeTarget{
+				IDSpec: sqlgraph.NewFieldSpec(channelmonitorauthenticitycheck.FieldID, field.TypeInt64),
 			},
 		}
 		for _, k := range nodes {

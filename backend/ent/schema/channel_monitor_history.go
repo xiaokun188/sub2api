@@ -6,6 +6,7 @@ import (
 	"github.com/Wei-Shaw/sub2api/internal/domain"
 
 	"entgo.io/ent"
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -49,6 +50,12 @@ func (ChannelMonitorHistory) Fields() []ent.Field {
 		// 归一化配额快照（domain.MonitorQuotaSnapshot，JSONB）；探活模式为 NULL。
 		field.JSON("quota", &domain.MonitorQuotaSnapshot{}).
 			Optional(),
+		field.Int("input_tokens").Default(0),
+		field.Int("output_tokens").Default(0),
+		field.Int("cache_creation_tokens").Default(0),
+		field.Int("cache_read_tokens").Default(0),
+		field.Float("cost").Default(0).
+			SchemaType(map[string]string{dialect.Postgres: "numeric(20,10)"}),
 		field.Time("checked_at").
 			Default(time.Now),
 	}

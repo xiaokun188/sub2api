@@ -25,6 +25,23 @@ func NormalizeModelSource(source string) string {
 	return ModelSourceRequested
 }
 
+type MonitorCostStat struct {
+	MonitorID    int64   `json:"monitor_id"`
+	Name         string  `json:"name"`
+	Provider     string  `json:"provider"`
+	Model        string  `json:"model"`
+	Checks       int64   `json:"checks"`
+	InputTokens  int64   `json:"input_tokens"`
+	OutputTokens int64   `json:"output_tokens"`
+	Cost         float64 `json:"cost"`
+}
+
+type MonitorCostTrendPoint struct {
+	Date   string  `json:"date"`
+	Cost   float64 `json:"cost"`
+	Checks int64   `json:"checks"`
+}
+
 // DashboardStats 仪表盘统计
 type DashboardStats struct {
 	// 用户统计
