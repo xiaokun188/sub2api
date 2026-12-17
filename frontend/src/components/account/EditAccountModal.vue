@@ -2243,6 +2243,7 @@
       </div>
 
       <!-- OpenAI APIKey images: backfill b64_json from url -->
+      <MediaProtocolField v-if="account?.platform === 'openai' && account?.type === 'apikey'" v-model="mediaProtocolRules" v-model:max-tokens="mediaVideoMaxTokens" />
       <div
         v-if="account?.platform === 'openai' && account?.type === 'apikey'"
         class="flex items-center justify-between gap-4 border-t border-gray-200 pt-4 dark:border-dark-600"
@@ -3435,6 +3436,8 @@ import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import UpstreamRequestIdHeaderField from '@/components/account/UpstreamRequestIdHeaderField.vue'
 import UpstreamGroupSyncButton from '@/components/account/UpstreamGroupSyncButton.vue'
 import OpenAIImageSizeTiersField from '@/components/account/OpenAIImageSizeTiersField.vue'
+import MediaProtocolField from '@/components/account/MediaProtocolField.vue'
+import { applyMediaProtocolRules, readMediaProtocolRules, type MediaProtocolRule } from '@/components/account/mediaProtocol'
 import {
   OPENAI_IMAGE_SIZE_TIERS,
   applyOpenAIImageSizeTiersToExtra,
@@ -4198,6 +4201,8 @@ const openAIResponsesMode = ref<OpenAIResponsesMode>('auto')
 const openAIImagesUrlToB64JsonEnabled = ref(false)
 const openAIImageSizeTiers = ref<OpenAIImageSizeTier[]>([...OPENAI_IMAGE_SIZE_TIERS])
 const openAIEndpointCapabilities = ref<OpenAIEndpointCapability[]>(['chat_completions', 'embeddings'])
+const mediaProtocolRules = ref<MediaProtocolRule[]>([])
+const mediaVideoMaxTokens = ref<number | null>(null)
 const openaiOAuthResponsesWebSocketV2Mode = ref<OpenAIWSMode>(OPENAI_WS_MODE_OFF)
 const openaiAPIKeyResponsesWebSocketV2Mode = ref<OpenAIWSMode>(OPENAI_WS_MODE_OFF)
 const codexCLIOnlyEnabled = ref(false)
@@ -4413,6 +4418,7 @@ const toggleOpenAIEndpointCapability = (capability: OpenAIEndpointCapability, ev
 }
 
 const applyOpenAIEndpointCapabilities = (credentials: Record<string, unknown>) => {
+  applyMediaProtocolRules(credentials, mediaProtocolRules.value, mediaVideoMaxTokens.value)
   const capabilities = normalizeOpenAIEndpointCapabilities(openAIEndpointCapabilities.value)
   if (capabilities.length === 2 && !capabilities.includes('seedance')) {
     delete credentials.openai_capabilities
@@ -4741,6 +4747,8 @@ const syncFormFromAccount = (newAccount: Account | null) => {
       : ''
     openAICompactMode.value = (extra?.openai_compact_mode as OpenAICompactMode) || 'auto'
     if (newAccount.type === 'apikey') {
+      mediaProtocolRules.value = readMediaProtocolRules(newAccount.credentials as Record<string, unknown> | undefined)
+      mediaVideoMaxTokens.value = Number((newAccount.credentials as Record<string, unknown> | undefined)?.media_video_max_output_tokens) || null
       openAIResponsesMode.value = normalizeOpenAIResponsesMode(extra?.openai_responses_mode)
       openAIEndpointCapabilities.value = readOpenAIEndpointCapabilities(
         newAccount.credentials as Record<string, unknown> | undefined

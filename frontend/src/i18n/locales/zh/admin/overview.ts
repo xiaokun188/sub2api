@@ -1111,6 +1111,10 @@ export default {
         description: '匹配模型后覆盖渠道和内置价格。长上下文阶梯沿用官方/预设价卡，无需再手填区间。音频可用按次层级配置 realtime、tts、stt。',
         longContext: '启用长上下文阶梯定价',
         longContextHint: '勾选后按渠道区间或官方预设阶梯计费；关闭后默认按第一档，账号显式开启时除外。',
+        accountWhitelist: '账号白名单',
+        accountWhitelistHint: '显示此分组已选账号的模型白名单。',
+        createWhitelistHint: '创建分组后，可在账号设置中查看白名单。',
+        noAccountWhitelist: '该分组暂无已配置模型白名单的账号。',
         add: '添加模型价格'
       },
       voicePricing: {

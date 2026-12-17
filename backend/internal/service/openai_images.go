@@ -589,8 +589,12 @@ func isGeminiCompatibleImageModel(model string) bool {
 		(strings.HasSuffix(model, "-image") || strings.Contains(model, "-image-"))
 }
 
+func isCompatibleAPIKeyImageModel(model string) bool {
+	return isGeminiCompatibleImageModel(model) || isWanCompatibleImageModel(model) || strings.EqualFold(strings.TrimSpace(model), "qwen-image-3.0")
+}
+
 func validateCompatibleImagesModel(model string) error {
-	if isGeminiCompatibleImageModel(model) {
+	if isCompatibleAPIKeyImageModel(model) {
 		return nil
 	}
 	return validateOpenAIImagesModel(model)
@@ -599,7 +603,7 @@ func validateCompatibleImagesModel(model string) error {
 // RequiredCapabilityForModel also applies the API-key-only fence when channel
 // mapping introduces a compatible provider model after request parsing.
 func (req *OpenAIImagesRequest) RequiredCapabilityForModel(model string) OpenAIImagesCapability {
-	if isGeminiCompatibleImageModel(model) {
+	if isCompatibleAPIKeyImageModel(model) {
 		return OpenAIImagesCapabilityAPIKey
 	}
 	return req.RequiredCapability
@@ -621,7 +625,7 @@ func classifyOpenAIImagesCapability(req *OpenAIImagesRequest) OpenAIImagesCapabi
 	if req == nil {
 		return OpenAIImagesCapabilityNative
 	}
-	if isGeminiCompatibleImageModel(req.Model) {
+	if isCompatibleAPIKeyImageModel(req.Model) {
 		return OpenAIImagesCapabilityAPIKey
 	}
 	if req.ExplicitModel || req.ExplicitSize {
@@ -719,6 +723,16 @@ func (s *OpenAIGatewayService) forwardOpenAIImagesAPIKey(
 	upstreamModel := account.GetMappedModel(requestModel)
 	if err := validateCompatibleImagesModel(upstreamModel); err != nil {
 		return nil, err
+	}
+	protocol := account.MediaProtocol(requestModel)
+	if protocol == "" {
+		protocol = account.MediaProtocol(upstreamModel)
+	}
+	if protocol == MediaProtocolDashScopeImage {
+		return s.forwardDashScopeImage(ctx, c, account, parsed, requestModel, upstreamModel)
+	}
+	if protocol != "" && protocol != MediaProtocolOpenAIImages {
+		return nil, fmt.Errorf("configured media protocol %q does not support image generation", protocol)
 	}
 	SetOpsUpstreamModel(c, upstreamModel)
 	logger.LegacyPrintf(

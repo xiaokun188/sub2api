@@ -15,6 +15,7 @@ This directory contains files for deploying Sub2API on Linux servers and Apple-s
 | File | Description |
 |------|-------------|
 | `docker-compose.yml` | Docker Compose configuration (named volumes) |
+| `docker-compose.cloud.yml` | 云服务器 Docker Compose 配置（应用、PostgreSQL、Redis，命名卷持久化） |
 | `docker-compose.local.yml` | Docker Compose configuration (local directories, easy migration) |
 | `docker-compose.baota.yml` | 宝塔面板源码构建配置（仅运行应用容器，连接宿主机 PostgreSQL/Redis） |
 | `BAOTA_CN.md` | 宝塔面板镜像构建与容器部署说明 |
@@ -49,6 +50,20 @@ The script uses Apple named volumes, starts dependencies in order, and performs 
 See [APPLE_CONTAINER.md](./APPLE_CONTAINER.md) for configuration, upgrades, persistence, networking behavior, and limitations.
 
 ---
+
+## Infinite Canvas Embedding
+
+To enable the user-page Canvas integration, add both the Sub2API frontend origin and the exact Infinite Canvas origin to `cors.allowed_origins`. For example:
+
+```yaml
+cors:
+  allowed_origins:
+    - https://sub2api.example.com
+    - https://canvas.example.com
+  allow_credentials: true
+```
+
+In administrator custom-menu settings, mark the trusted Canvas URL as an Infinite Canvas entry. Use HTTPS in production, omit query parameters from the URL, and include its exact origin in the CORS list. Do not use `*` to authorize Canvas grants. Users select an active API key; Sub2API issues a 10-minute image-only grant and refreshes it while the page is open. If the key expires or runs out of quota, renewed grants can only read already-submitted image tasks. The dashboard login token and API key are not added to the Canvas URL. Canvas history is separated by user, API origin, and selected API key.
 
 ## Docker Deployment (Recommended)
 
@@ -257,7 +272,7 @@ docker compose down -v
 |----------|----------|---------|-------------|
 | `POSTGRES_PASSWORD` | **Yes** | - | PostgreSQL password |
 | `JWT_SECRET` | **Recommended** | *(auto-generated)* | JWT secret (fixed for persistent sessions) |
-| `TOTP_ENCRYPTION_KEY` | **Recommended** | *(auto-generated)* | TOTP encryption key (fixed for persistent 2FA) |
+| `TOTP_ENCRYPTION_KEY` | **Recommended** | *(generated and saved on disk)* | AES-256 key for TOTP secrets and stored API keys (64 hex characters) |
 | `SERVER_PORT` | No | `8080` | Server port |
 | `ADMIN_EMAIL` | No | *(auto-generated)* | Admin email (login username) |
 | `ADMIN_PASSWORD` | No | *(auto-generated)* | Admin password (8-72 bytes) |
@@ -271,6 +286,19 @@ docker compose down -v
 See `.env.example` for all available options.
 
 > **Note:** The `docker-deploy.sh` script automatically generates `JWT_SECRET`, `TOTP_ENCRYPTION_KEY`, and `POSTGRES_PASSWORD` for you.
+
+If `TOTP_ENCRYPTION_KEY` is empty, the server saves a generated key in
+`.totp_encryption_key` under `DATA_DIR`, or beside the active configuration file
+when `DATA_DIR` is unset (falling back to `/app/data` or `./data`). Keep this file
+with your persistent data and backups. Multiple instances must share this file
+or use the same explicit `TOTP_ENCRYPTION_KEY`. A damaged or unreadable key file
+stops startup instead of silently generating a replacement. Features requiring
+an explicitly configured key, including enabling TOTP, still require the
+environment variable or `totp.encryption_key` in the configuration.
+
+API keys encrypted by an older, temporary startup key cannot be recovered
+without that original encryption key. Re-enter affected monitor API keys once
+after upgrading. Generating a new encryption key does not recover old ciphertext.
 
 ### Easy Migration (Local Directory Version)
 

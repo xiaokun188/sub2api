@@ -227,7 +227,7 @@ export default {
         pricingEntry: 'Pricing Entry',
         noModels: 'No models added',
         priced: 'Priced',
-        unpriced: 'Default',
+        unpriced: 'Default pricing',
         addCustomModel: 'Add custom model',
         selectModelToPrice: 'Select a model on the left to set its pricing',
         noModelCandidates: 'No saved account allowlist models',

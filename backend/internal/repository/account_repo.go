@@ -1029,7 +1029,7 @@ func (r *accountRepository) List(ctx context.Context, params pagination.Paginati
 	return r.ListWithFilters(ctx, params, "", "", "", "", 0, "")
 }
 
-func (r *accountRepository) accountListFilteredQuery(platform, accountType, status, search string, groupID int64, privacyMode string) *dbent.AccountQuery {
+func (r *accountRepository) accountListFilteredQuery(platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL string) *dbent.AccountQuery {
 	q := r.client.Account.Query()
 
 	if platform != "" {
@@ -1102,6 +1102,18 @@ func (r *accountRepository) accountListFilteredQuery(platform, accountType, stat
 	if search != "" {
 		q = q.Where(dbaccount.NameContainsFold(search))
 	}
+	if upstreamURL = strings.TrimSpace(upstreamURL); upstreamURL != "" {
+		pattern := "%" + escapeLike(upstreamURL) + "%"
+		q = q.Where(dbpredicate.Account(func(s *entsql.Selector) {
+			credentials := s.C(dbaccount.FieldCredentials)
+			s.Where(entsql.P(func(b *entsql.Builder) {
+				b.WriteString("(BTRIM(COALESCE(").WriteString(credentials).WriteString(" ->> 'base_url', '')) ILIKE ").Arg(pattern)
+				b.WriteString(" OR EXISTS (SELECT 1 FROM jsonb_each_text(CASE WHEN jsonb_typeof(").WriteString(credentials)
+				b.WriteString(" -> 'api_base_urls') = 'object' THEN ").WriteString(credentials)
+				b.WriteString(" -> 'api_base_urls' ELSE '{}'::jsonb END) AS api_urls(key, value) WHERE BTRIM(api_urls.value) ILIKE ").Arg(pattern).WriteString("))")
+			}))
+		}))
+	}
 	if groupID == service.AccountListGroupUngrouped {
 		q = q.Where(dbaccount.Not(dbaccount.HasAccountGroups()))
 	} else if groupID > 0 {
@@ -1126,7 +1138,18 @@ func (r *accountRepository) accountListFilteredQuery(platform, accountType, stat
 }
 
 func (r *accountRepository) ListWithFilters(ctx context.Context, params pagination.PaginationParams, platform, accountType, status, search string, groupID int64, privacyMode string) ([]service.Account, *pagination.PaginationResult, error) {
-	q := r.accountListFilteredQuery(platform, accountType, status, search, groupID, privacyMode)
+	return r.listWithFilters(ctx, params, platform, accountType, status, search, groupID, privacyMode, "")
+}
+
+// ListWithUpstreamURLFilters applies a server-side base_url filter before count and pagination.
+// It is a narrow extension used by the admin account list so credential URLs never need to be
+// exposed solely for filtering.
+func (r *accountRepository) ListWithUpstreamURLFilters(ctx context.Context, params pagination.PaginationParams, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL string) ([]service.Account, *pagination.PaginationResult, error) {
+	return r.listWithFilters(ctx, params, platform, accountType, status, search, groupID, privacyMode, upstreamURL)
+}
+
+func (r *accountRepository) listWithFilters(ctx context.Context, params pagination.PaginationParams, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL string) ([]service.Account, *pagination.PaginationResult, error) {
+	q := r.accountListFilteredQuery(platform, accountType, status, search, groupID, privacyMode, upstreamURL)
 	// Clone before Count so interceptor-appended predicates (SoftDeleteMixin's
 	// deleted_at IS NULL) don't accumulate on the shared builder and pollute the
 	// subsequent list query. Same pattern used in group_repo/promo_code_repo/user_repo
@@ -1156,7 +1179,16 @@ func (r *accountRepository) ListWithFilters(ctx context.Context, params paginati
 }
 
 func (r *accountRepository) ListAllWithFilters(ctx context.Context, platform, accountType, status, search string, groupID int64, privacyMode string) ([]service.Account, error) {
-	accounts, err := r.accountListFilteredQuery(platform, accountType, status, search, groupID, privacyMode).All(ctx)
+	return r.listAllWithFilters(ctx, platform, accountType, status, search, groupID, privacyMode, "")
+}
+
+// ListAllWithUpstreamURLFilters mirrors ListAllWithFilters for the filtered scheduler-score pool.
+func (r *accountRepository) ListAllWithUpstreamURLFilters(ctx context.Context, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL string) ([]service.Account, error) {
+	return r.listAllWithFilters(ctx, platform, accountType, status, search, groupID, privacyMode, upstreamURL)
+}
+
+func (r *accountRepository) listAllWithFilters(ctx context.Context, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL string) ([]service.Account, error) {
+	accounts, err := r.accountListFilteredQuery(platform, accountType, status, search, groupID, privacyMode, upstreamURL).All(ctx)
 	if err != nil {
 		return nil, err
 	}

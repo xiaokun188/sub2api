@@ -93,6 +93,8 @@
           </div>
         </div>
 
+        <InfiniteCanvasEmbed v-else-if="menuItem?.infinite_canvas" :url="embeddedUrl" :menu-item-id="menuItem.id" />
+
         <!-- Iframe embed mode -->
         <div v-else ref="embedShell" class="custom-embed-shell">
           <a
@@ -135,6 +137,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAdminSettingsStore } from '@/stores/adminSettings'
 import AppLayout from '@/components/layout/AppLayout.vue'
 import Icon from '@/components/icons/Icon.vue'
+import InfiniteCanvasEmbed from './InfiniteCanvasEmbed.vue'
 import { buildApiUrl } from '@/api/client'
 import { buildEmbeddedUrl, detectTheme } from '@/utils/embedded-url'
 import { marked } from 'marked'
@@ -244,13 +247,26 @@ const isMarkdownMode = computed(() => !!markdownSlug.value)
 
 const embeddedUrl = computed(() => {
   if (!menuItem.value || isMarkdownMode.value) return ''
-  return buildEmbeddedUrl(
+  const isCanvas = menuItem.value.infinite_canvas === true
+  const url = buildEmbeddedUrl(
     menuItem.value.url,
-    authStore.user?.id,
-    authStore.token,
+    isCanvas ? undefined : authStore.user?.id,
+    isCanvas ? undefined : authStore.token,
     pageTheme.value,
     locale.value,
   )
+  if (!isCanvas) return url
+  try {
+    const canvasUrl = new URL(url)
+    if (canvasUrl.username || canvasUrl.password) return ''
+    canvasUrl.hash = ''
+    for (const key of [...canvasUrl.searchParams.keys()]) {
+      if (!['theme', 'lang', 'ui_mode', 'src_host'].includes(key)) canvasUrl.searchParams.delete(key)
+    }
+    return canvasUrl.toString()
+  } catch {
+    return ''
+  }
 })
 
 const isValidUrl = computed(() => {

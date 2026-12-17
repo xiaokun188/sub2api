@@ -418,11 +418,16 @@ const defaultBaseUrl = typeof window !== 'undefined' ? window.location.origin : 
 const providerWebhookHintMap: Record<string, string> = {
   stripe: 'admin.settings.payment.stripeWebhookHint',
   airwallex: 'admin.settings.payment.airwallexWebhookHint',
+  allinpay: 'admin.settings.payment.allinpayWebhookHint',
 }
 
 const providerWebhookUrl = computed(() => {
   const path = WEBHOOK_PATHS[form.provider_key]
-  return providerWebhookHintMap[form.provider_key] && path ? defaultBaseUrl + path : ''
+  if (!providerWebhookHintMap[form.provider_key] || !path) return ''
+  const baseUrl = form.provider_key === 'allinpay'
+    ? (notifyBaseUrl.value.trim() || defaultBaseUrl).replace(/\/+$/, '')
+    : defaultBaseUrl
+  return baseUrl + path
 })
 
 const providerWebhookHint = computed(() =>
@@ -534,6 +539,14 @@ const paymentGuide = computed<PaymentGuide | null>(() => {
     return {
       summary: t('admin.settings.payment.airwallexGuideSummary'),
       note: t('admin.settings.payment.airwallexGuideNote'),
+      items: [],
+    }
+  }
+
+  if (form.provider_key === 'allinpay') {
+    return {
+      summary: t('admin.settings.payment.allinpayGuideSummary'),
+      note: t('admin.settings.payment.allinpayGuideNote'),
       items: [],
     }
   }

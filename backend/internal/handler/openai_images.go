@@ -288,6 +288,11 @@ func (h *OpenAIGatewayHandler) Images(c *gin.Context) {
 					zap.Error(err),
 				)
 			} else {
+				var validationErr *service.GrokMediaInputValidationError
+				if errors.As(err, &validationErr) {
+					h.handleStreamingAwareError(c, http.StatusBadRequest, "invalid_request_error", validationErr.Error(), streamStarted)
+					return
+				}
 				var imageUpstreamErr *service.OpenAIImagesUpstreamError
 				if errors.As(err, &imageUpstreamErr) {
 					retryableServerError := service.IsOpenAIImagesRetryableUpstreamError(imageUpstreamErr)

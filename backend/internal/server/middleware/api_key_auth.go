@@ -17,7 +17,7 @@ import (
 	"go.uber.org/zap"
 )
 
-const maxAPIKeyAuthorizationHeaderBytes = service.MaxAPIKeyCredentialBytes + 128
+const maxAPIKeyAuthorizationHeaderBytes = service.MaxCanvasEmbedTokenBytes + 128
 
 // statusClientClosedRequest 非标准状态码 499：客户端在响应前断开。
 const statusClientClosedRequest = 499
@@ -63,12 +63,14 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		// 尝试从Authorization header中提取API key (Bearer scheme)
 		authHeader := c.GetHeader("Authorization")
 		var apiKeyString string
+		fromAuthorization := false
 
 		if authHeader != "" {
 			// 验证Bearer scheme
 			parts := strings.SplitN(authHeader, " ", 2)
 			if len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") {
 				apiKeyString = strings.TrimSpace(parts[1])
+				fromAuthorization = apiKeyString != ""
 			}
 		}
 
@@ -76,7 +78,17 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		if apiKeyString == "" {
 			apiKeyString = c.GetHeader("x-api-key")
 		}
-		if len(apiKeyString) > service.MaxAPIKeyCredentialBytes {
+		maxCredentialBytes := service.MaxAPIKeyCredentialBytes
+		if service.IsCanvasEmbedToken(apiKeyString) || service.IsDesktopModelGrant(apiKeyString) {
+			maxCredentialBytes = service.MaxCanvasEmbedTokenBytes
+			if !fromAuthorization {
+				recordInvalidAuthFailure(c, apiKeyService)
+				MarkIngressRejected(c, IngressRejectInvalidAPIKey)
+				AbortWithError(c, http.StatusUnauthorized, "INVALID_API_KEY", "Invalid API key")
+				return
+			}
+		}
+		if len(apiKeyString) > maxCredentialBytes {
 			recordInvalidAuthFailure(c, apiKeyService)
 			MarkIngressRejected(c, IngressRejectInvalidAPIKey)
 			AbortWithError(c, http.StatusUnauthorized, "INVALID_API_KEY", "Invalid API key")
@@ -86,6 +98,12 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		// 如果x-api-key header中没有，尝试从x-goog-api-key header中提取（Gemini CLI兼容）
 		if apiKeyString == "" {
 			apiKeyString = c.GetHeader("x-goog-api-key")
+		}
+		if (service.IsCanvasEmbedToken(apiKeyString) || service.IsDesktopModelGrant(apiKeyString)) && !fromAuthorization {
+			recordInvalidAuthFailure(c, apiKeyService)
+			MarkIngressRejected(c, IngressRejectInvalidAPIKey)
+			AbortWithError(c, http.StatusUnauthorized, "INVALID_API_KEY", "Invalid API key")
+			return
 		}
 
 		// 如果所有header都没有API key
@@ -102,9 +120,19 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 
 		// ── 2. 验证 Key 存在 ─────────────────────────────────────────
 
-		apiKey, err := apiKeyService.GetByKey(c.Request.Context(), apiKeyString)
+		var apiKey *service.APIKey
+		var err error
+		if service.IsDesktopModelGrant(apiKeyString) {
+			apiKey, err = apiKeyService.ResolveDesktopGrant(c.Request.Context(), apiKeyString)
+		} else if service.IsCanvasEmbedToken(apiKeyString) {
+			apiKey, err = apiKeyService.ResolveCanvasEmbedToken(
+				c.Request.Context(), apiKeyString, c.Request.Method, c.Request.URL.Path, c.Request.URL.RawQuery, c.GetHeader("Origin"),
+			)
+		} else {
+			apiKey, err = apiKeyService.GetByKey(c.Request.Context(), apiKeyString)
+		}
 		if err != nil {
-			if errors.Is(err, service.ErrAPIKeyNotFound) {
+			if errors.Is(err, service.ErrAPIKeyNotFound) || errors.Is(err, service.ErrCanvasEmbedTokenInvalid) || service.IsInvalidDesktopModelGrant(err) {
 				recordInvalidAuthFailure(c, apiKeyService)
 				MarkIngressRejected(c, IngressRejectInvalidAPIKey)
 				AbortWithError(c, 401, "INVALID_API_KEY", "Invalid API key")
@@ -179,7 +207,7 @@ func apiKeyAuthWithSubscription(apiKeyService *service.APIKeyService, subscripti
 		// Async image task polling only reads data that already belongs to the
 		// authenticated key and must remain available after the completed
 		// generation consumes the key's remaining balance.
-		skipBilling := c.Request.URL.Path == "/v1/usage" || billingInfoRequest || isAsyncImageTaskRead(c.Request.Method, c.Request.URL.Path)
+		skipBilling := c.Request.URL.Path == "/v1/usage" || billingInfoRequest || isAsyncImageTaskRead(c.Request.Method, c.Request.URL.Path) || isMediaVideoTaskRead(c.Request.Method, c.Request.URL.Path)
 
 		// ── 4. SimpleMode → early return ─────────────────────────────
 
@@ -301,8 +329,15 @@ func apiKeyHeadersTooLarge(c *gin.Context) bool {
 	if c == nil {
 		return false
 	}
-	return len(c.GetHeader("Authorization")) > maxAPIKeyAuthorizationHeaderBytes ||
-		len(c.GetHeader("x-api-key")) > service.MaxAPIKeyCredentialBytes ||
+	authorization := c.GetHeader("Authorization")
+	key := c.GetHeader("x-api-key")
+	parts := strings.SplitN(authorization, " ", 2)
+	duplicateDesktopGrant := len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") &&
+		service.IsDesktopModelGrant(parts[1]) && parts[1] == key && len(key) <= service.MaxCanvasEmbedTokenBytes
+	duplicateCanvasEmbedToken := len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") &&
+		service.IsCanvasEmbedToken(parts[1]) && parts[1] == key && len(key) <= service.MaxCanvasEmbedTokenBytes
+	return len(authorization) > maxAPIKeyAuthorizationHeaderBytes ||
+		(len(key) > service.MaxAPIKeyCredentialBytes && !duplicateDesktopGrant && !duplicateCanvasEmbedToken) ||
 		len(c.GetHeader("x-goog-api-key")) > service.MaxAPIKeyCredentialBytes
 }
 
@@ -348,6 +383,19 @@ func isAsyncImageTaskRead(method, path string) bool {
 		return false
 	}
 	return strings.HasPrefix(path, "/v1/images/tasks/") || strings.HasPrefix(path, "/images/tasks/")
+}
+
+func isMediaVideoTaskRead(method, path string) bool {
+	if method != http.MethodGet {
+		return false
+	}
+	for _, prefix := range []string{"/v1/videos/", "/videos/", "/v1/videos/generations/", "/videos/generations/"} {
+		if strings.HasPrefix(path, prefix+"vid_sub2_") {
+			remaining := strings.TrimPrefix(path, prefix)
+			return !strings.Contains(strings.TrimSuffix(remaining, "/content"), "/")
+		}
+	}
+	return false
 }
 
 // GetAPIKeyFromContext 从上下文中获取API key

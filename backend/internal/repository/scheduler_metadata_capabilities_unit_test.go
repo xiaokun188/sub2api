@@ -3,6 +3,7 @@
 package repository
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -50,4 +51,39 @@ func TestSchedulerMetadataDropsUnlistedCredentials(t *testing.T) {
 
 	require.Equal(t, map[string]string{"seedance-2-5": "doubao-seedance-2-5-260628"}, projected.Credentials["model_mapping"])
 	require.NotContains(t, projected.Credentials, "unlisted_secret")
+}
+
+func TestSchedulerMetadataKeepsVideoProtocols(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		protocol string
+		want     bool
+	}{
+		{name: "dashscope", protocol: "dashscope_video", want: true},
+		{name: "openai", protocol: "openai_videos", want: true},
+		{name: "seedance", protocol: "seedance", want: true},
+		{name: "image only", protocol: "dashscope_image", want: false},
+		{name: "missing", protocol: "", want: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			credentials := map[string]any{"unlisted_secret": "drop-me"}
+			if tc.protocol != "" {
+				credentials["media_protocols"] = map[string]any{"wan3.0-video": tc.protocol}
+			}
+			account := service.Account{
+				ID: 8, Platform: service.PlatformOpenAI, Type: service.AccountTypeAPIKey,
+				Credentials: credentials,
+			}
+			projected := buildSchedulerMetadataAccount(account)
+			payload, err := json.Marshal(projected)
+			require.NoError(t, err)
+			var cached service.Account
+			require.NoError(t, json.Unmarshal(payload, &cached))
+			require.Equal(t, tc.want, cached.SupportsOpenAIEndpointCapability(service.OpenAIEndpointCapabilityMediaVideo))
+			require.NotContains(t, cached.Credentials, "unlisted_secret")
+			if tc.protocol != "" {
+				require.Equal(t, tc.protocol, cached.MediaProtocol("wan3.0-video"))
+			}
+		})
+	}
 }

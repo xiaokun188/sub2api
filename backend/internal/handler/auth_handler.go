@@ -27,6 +27,7 @@ type AuthHandler struct {
 	redeemService        *service.RedeemService
 	totpService          *service.TotpService
 	userAttributeService *service.UserAttributeService
+	desktopAuthority *service.DesktopGrantAuthority
 
 	dingTalkClientInstance *DingTalkClient
 	dingTalkClientMu       sync.Mutex
@@ -47,6 +48,12 @@ func NewAuthHandler(cfg *config.Config, authService *service.AuthService, userSe
 }
 
 // RegisterRequest represents the registration request payload
+func (h *AuthHandler) SetDesktopGrantAuthority(authority *service.DesktopGrantAuthority) {
+	h.desktopAuthority = authority
+	if h.authService != nil && authority != nil {
+		h.authService.SetDesktopSessionValidator(authority.SessionActive)
+	}
+}
 type RegisterRequest struct {
 	Email                 string `json:"email" binding:"required,email"`
 	Password              string `json:"password" binding:"required,min=6"`

@@ -67,6 +67,12 @@ func (h *PaymentWebhookHandler) AirwallexWebhook(c *gin.Context) {
 	h.handleNotify(c, payment.TypeAirwallex)
 }
 
+// AllinpayNotify handles Allinpay SYB transaction result notifications.
+// POST /api/v1/payment/webhook/allinpay
+func (h *PaymentWebhookHandler) AllinpayNotify(c *gin.Context) {
+	h.handleNotify(c, payment.TypeAllinpay)
+}
+
 // handleNotify is the shared logic for all provider webhook handlers.
 func (h *PaymentWebhookHandler) handleNotify(c *gin.Context, providerKey string) {
 	var rawBody string
@@ -90,7 +96,7 @@ func (h *PaymentWebhookHandler) handleNotify(c *gin.Context, providerKey string)
 	providers, err := h.paymentService.GetWebhookProviders(c.Request.Context(), providerKey, outTradeNo)
 	if err != nil {
 		slog.Warn("[Payment Webhook] provider not found", "provider", providerKey, "outTradeNo", outTradeNo, "error", err)
-		if providerKey == payment.TypeWxpay {
+		if providerKey == payment.TypeWxpay || providerKey == payment.TypeAllinpay {
 			c.String(http.StatusBadRequest, "verify failed")
 			return
 		}
@@ -171,6 +177,26 @@ func extractOutTradeNo(rawBody, providerKey string) string {
 		}
 		if err := json.Unmarshal([]byte(rawBody), &payload); err == nil {
 			return strings.TrimSpace(payload.Data.Object.MerchantOrderID)
+		}
+	case payment.TypeAllinpay:
+		values, err := url.ParseQuery(rawBody)
+		if err == nil {
+			if orderID := strings.TrimSpace(values.Get("reqsn")); orderID != "" {
+				return orderID
+			}
+			if orderID := strings.TrimSpace(values.Get("cusorderid")); orderID != "" {
+				return orderID
+			}
+		}
+		var payload map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(rawBody), &payload); err == nil {
+			for _, key := range []string{"reqsn", "cusorderid"} {
+				var orderID string
+				_ = json.Unmarshal(payload[key], &orderID)
+				if orderID = strings.TrimSpace(orderID); orderID != "" {
+					return orderID
+				}
+			}
 		}
 	}
 	// For other providers (Stripe, Alipay direct, WxPay direct), the registry

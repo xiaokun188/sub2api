@@ -111,6 +111,20 @@ export async function update(id: number, updates: UpdateApiKeyRequest): Promise<
   return data
 }
 
+export interface CanvasEmbedGrant {
+  access_token: string
+  user_id: number
+  credential_id: string
+  poll_only: boolean
+  expires_at: string
+}
+
+export async function createCanvasEmbedGrant(keyId: number, canvasOrigin: string): Promise<CanvasEmbedGrant> {
+  const { data } = await apiClient.post<CanvasEmbedGrant>('/keys/' + keyId + '/canvas-embed-grant', {
+    canvas_origin: canvasOrigin
+  })
+  return data
+}
 export interface BulkUpdateApiKeysResult {
   succeededIds: number[]
   failures: Array<{ id: number; error: unknown }>
@@ -164,7 +178,8 @@ export const keysAPI = {
   update,
   bulkUpdate,
   delete: deleteKey,
-  toggleStatus
+  toggleStatus,
+  createCanvasEmbedGrant
 }
 
 export default keysAPI

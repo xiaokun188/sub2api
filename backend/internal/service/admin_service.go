@@ -486,6 +486,7 @@ type BulkUpdateAccountFilters struct {
 	Type        string
 	Status      string
 	Group       string
+	UpstreamURL string
 	Search      string
 	PrivacyMode string
 }

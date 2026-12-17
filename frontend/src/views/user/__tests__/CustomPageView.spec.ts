@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import { nextTick } from 'vue'
+import { nextTick, type Component } from 'vue'
 import CustomPageView from '../CustomPageView.vue'
 
 const { appStore } = vi.hoisted(() => ({
@@ -21,9 +21,9 @@ vi.mock('@/api/client', () => ({ buildApiUrl: (path: string) => `/api/v1${path}`
 let notifyResize: () => void
 const wrappers: ReturnType<typeof mount>[] = []
 
-function mountPage() {
+function mountPage(stubs: Record<string, Component> = {}) {
   const wrapper = mount(CustomPageView, {
-    global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Icon: true } },
+    global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Icon: true, ...stubs } },
   })
   wrappers.push(wrapper)
   return wrapper
@@ -154,6 +154,21 @@ describe('custom page open button', () => {
     await pointer(button, 'pointermove', 500, 124)
     expect(button.setPointerCapture).not.toHaveBeenCalled()
     expect(button.style.left).toBe('')
+  })
+
+  it('opens Canvas without putting dashboard or long-lived credentials in its URL', () => {
+    appStore.cachedPublicSettings.custom_menu_items = [{ id: 'docs', url: 'https://canvas.example/app?token=legacy&api_key=secret&extra=unsafe#token=fragment', infinite_canvas: true }]
+    const wrapper = mountPage({ InfiniteCanvasEmbed: { props: ['url'], template: '<div data-test="canvas-embed" :data-url="url" />' } })
+    const embedUrl = new URL(wrapper.get('[data-test="canvas-embed"]').attributes('data-url')!)
+    for (const key of ['token', 'user_id', 'api_key', 'extra', 'src_url']) expect(embedUrl.searchParams.has(key)).toBe(false)
+    expect(embedUrl.searchParams.get('ui_mode')).toBe('embedded')
+    expect(embedUrl.hash).toBe('')
+  })
+
+  it('rejects Canvas URLs with embedded user credentials', () => {
+    appStore.cachedPublicSettings.custom_menu_items = [{ id: 'docs', url: 'https://user:secret@canvas.example/app', infinite_canvas: true }]
+    const wrapper = mountPage({ InfiniteCanvasEmbed: { props: ['url'], template: '<div data-test="canvas-embed" :data-url="url" />' } })
+    expect(wrapper.find('[data-test="canvas-embed"]').exists()).toBe(false)
   })
 
   it('keeps Markdown pages separate from the embedded-page controls', async () => {

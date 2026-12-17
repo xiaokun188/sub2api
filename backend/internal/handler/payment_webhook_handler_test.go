@@ -178,6 +178,24 @@ func TestExtractOutTradeNo(t *testing.T) {
 			rawBody:     `{"name":"payment_intent.succeeded","data":{"object":{"merchant_order_id":"sub2_awx_123"}}}`,
 			want:        "sub2_awx_123",
 		},
+		{
+			name:        "allinpay unitorder notification",
+			providerKey: payment.TypeAllinpay,
+			rawBody:     "reqsn=sub2_allinpay_123&trxstatus=0000",
+			want:        "sub2_allinpay_123",
+		},
+		{
+			name:        "allinpay legacy notification",
+			providerKey: payment.TypeAllinpay,
+			rawBody:     "cusorderid=sub2_allinpay_456&trxstatus=0000",
+			want:        "sub2_allinpay_456",
+		},
+		{
+			name:        "allinpay JSON notification",
+			providerKey: payment.TypeAllinpay,
+			rawBody:     `{"reqsn":"sub2_allinpay_789","trxstatus":"0000"}`,
+			want:        "sub2_allinpay_789",
+		},
 	}
 
 	for _, tt := range tests {

@@ -438,6 +438,12 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/admin/ledger',
+    name: 'AdminLedger',
+    component: () => import('@/views/admin/LedgerView.vue'),
+    meta: { requiresAuth: true, requiresAdmin: true, title: 'Project Ledger', titleKey: 'nav.ledger' }
+  },
+  {
     path: '/admin/ops',
     name: 'AdminOps',
     component: () => import('@/views/admin/ops/OpsDashboard.vue'),

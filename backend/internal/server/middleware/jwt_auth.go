@@ -3,6 +3,7 @@ package middleware
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strings"
 
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -92,6 +93,18 @@ func jwtAuth(
 			return
 		}
 
+		if claims.Desktop {
+			active, err := authService.ValidateDesktopSession(c.Request.Context(), user.ID, claims.SessionID)
+			if err != nil {
+				AbortWithError(c, http.StatusServiceUnavailable, "DESKTOP_SESSION_UNAVAILABLE", "Desktop session validation is temporarily unavailable")
+				return
+			}
+			if !active {
+				AbortWithError(c, http.StatusUnauthorized, "DESKTOP_SESSION_REVOKED", "Desktop session is no longer active")
+				return
+			}
+		}
+		c.Set("desktop_session", claims.Desktop)
 		// 会话绑定校验：IP/UA 任一变化即撤销会话（功能可在系统设置中关闭）
 		if !enforceSessionBinding(c, authService, settingService, auditService, claims) {
 			return

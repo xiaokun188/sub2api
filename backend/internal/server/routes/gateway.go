@@ -16,6 +16,61 @@ import (
 	"github.com/tidwall/gjson"
 )
 
+// canvasEmbedVideoRequest is evaluated only after the API-key middleware validates the grant.
+func canvasEmbedVideoRequest(c *gin.Context) bool {
+	parts := strings.Fields(c.GetHeader("Authorization"))
+	return len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") && service.IsCanvasEmbedToken(parts[1])
+}
+
+func canvasEmbedVideoCreateRequest(c *gin.Context) bool {
+	if !canvasEmbedVideoRequest(c) || c.Request.Method != http.MethodPost {
+		return false
+	}
+	switch c.FullPath() {
+	case "/v1/videos", "/v1/videos/generations", "/videos", "/videos/generations":
+		return true
+	default:
+		return false
+	}
+}
+
+func canvasEmbedVideoModelAllowed(c *gin.Context) bool {
+	body, err := pkghttputil.ReadRequestBodyWithPrealloc(c.Request)
+	if err != nil {
+		if middleware.RejectRequestBodyReadError(c, "routes.canvas_embed_video", err) {
+			return false
+		}
+		middleware.AbortWithRequestBodyReadFailure(c, "routes.canvas_embed_video", err)
+		return false
+	}
+	requestmodel.ResetRequestBody(c.Request, body)
+	models := requestmodel.FromBodyCandidates(c.FullPath(), c.GetHeader("Content-Type"), body)
+	if len(models) == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": gin.H{"type": "invalid_request_error", "message": "model is required"}})
+		return false
+	}
+	for _, model := range models {
+		if !service.IsCanvasEmbedWan3VideoModel(model) {
+			c.JSON(http.StatusForbidden, gin.H{"error": gin.H{"type": "permission_error", "message": "Canvas embed grants only support Wan 3.0/Prime video generation"}})
+			return false
+		}
+	}
+	return true
+}
+
+func canvasEmbedVideoModelGate() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if !canvasEmbedVideoCreateRequest(c) {
+			c.Next()
+			return
+		}
+		if !canvasEmbedVideoModelAllowed(c) {
+			return
+		}
+		c.Next()
+	}
+}
+
 // RegisterGatewayRoutes 注册 API 网关路由（Claude/OpenAI/Gemini 兼容）
 func RegisterGatewayRoutes(
 	r *gin.Engine,
@@ -109,6 +164,10 @@ func RegisterGatewayRoutes(
 		}
 	}
 	videoGenerationHandler := func(c *gin.Context) {
+		if canvasEmbedVideoRequest(c) || getGroupPlatform(c) == service.PlatformOpenAI {
+			h.OpenAIGateway.MediaVideo(c)
+			return
+		}
 		// Video status/content lookups below already allow Composite groups; keep
 		// task creation aligned so composite keys that route to Grok accounts can
 		// submit video generation jobs.
@@ -125,6 +184,10 @@ func RegisterGatewayRoutes(
 		})
 	}
 	videoStatusHandler := func(c *gin.Context) {
+		if platform := getGroupPlatform(c); canvasEmbedVideoRequest(c) || platform == service.PlatformOpenAI || platform == service.PlatformComposite {
+			h.OpenAIGateway.MediaVideo(c)
+			return
+		}
 		// Video status requests do not carry a model, so composite groups cannot
 		// be resolved by compositeTargetPlatformMiddleware. Route them through
 		// the Grok handler and let scheduler/account selection enforce capacity.
@@ -141,6 +204,10 @@ func RegisterGatewayRoutes(
 		})
 	}
 	videoContentHandler := func(c *gin.Context) {
+		if platform := getGroupPlatform(c); canvasEmbedVideoRequest(c) || platform == service.PlatformOpenAI || platform == service.PlatformComposite {
+			h.OpenAIGateway.MediaVideo(c)
+			return
+		}
 		// Video content requests do not carry a model, so composite groups cannot
 		// be resolved by compositeTargetPlatformMiddleware. Route them through
 		// the Grok handler just like video status lookups.
@@ -205,6 +272,7 @@ func RegisterGatewayRoutes(
 	gateway.GET("/sub2api/billing", h.Gateway.KeyBillingInfo)
 	gateway.Use(groupModelAllowlist)
 	gateway.Use(rejectConflictingFields)
+	gateway.Use(canvasEmbedVideoModelGate())
 	gateway.Use(compositeTarget)
 	gateway.Use(requireGroupAnthropic)
 	{
@@ -288,6 +356,7 @@ func RegisterGatewayRoutes(
 		// OpenAI-compatible clients may create through /videos; xAI receives the
 		// canonical /videos/generations route inside the Grok media forwarder.
 		gateway.POST("/videos", videoGenerationHandler)
+		gateway.GET("/video-submissions/:submission_id", h.OpenAIGateway.MediaVideoSubmission)
 		gateway.POST("/videos/generations", videoGenerationHandler)
 		gateway.POST("/videos/edits", videoEditHandler)
 		gateway.POST("/videos/extensions", videoExtensionHandler)
@@ -389,7 +458,7 @@ func RegisterGatewayRoutes(
 	// 根路径别名共用中间件链：白名单准入在 apiKeyAuth 之后、compositeTarget
 	// 之前，避免逐条路由手工维护链导致漏挂。
 	rootRoute := func(method, path string, limit gin.HandlerFunc, handler gin.HandlerFunc) {
-		r.Handle(method, path, limit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), groupModelAllowlist, rejectConflictingFields, compositeTarget, requireGroupAnthropic, handler)
+		r.Handle(method, path, limit, clientRequestID, opsErrorLogger, endpointNorm, gin.HandlerFunc(apiKeyAuth), groupModelAllowlist, rejectConflictingFields, canvasEmbedVideoModelGate(), compositeTarget, requireGroupAnthropic, handler)
 	}
 	for _, prefix := range []string{"/api/v3", "/v3", "/v1", ""} {
 		rootRoute(http.MethodPost, prefix+"/contents/generations/tasks", bodyLimit, h.OpenAIGateway.SeedanceTasks)

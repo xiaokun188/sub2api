@@ -35,11 +35,55 @@ func (s *adminServiceImpl) ListAccounts(ctx context.Context, page, pageSize int,
 	return accounts, result.Total, nil
 }
 
+type accountUpstreamURLFilterRepository interface {
+	ListWithUpstreamURLFilters(ctx context.Context, params pagination.PaginationParams, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL string) ([]Account, *pagination.PaginationResult, error)
+	ListAllWithUpstreamURLFilters(ctx context.Context, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL string) ([]Account, error)
+}
+
+// ListAccountsWithUpstreamURL is an admin-list extension that filters against
+// stored upstream endpoints without adding credential fields to list responses.
+func (s *adminServiceImpl) ListAccountsWithUpstreamURL(ctx context.Context, page, pageSize int, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL, sortBy, sortOrder string) ([]Account, int64, error) {
+	upstreamURL = strings.TrimSpace(upstreamURL)
+	if upstreamURL == "" {
+		return s.ListAccounts(ctx, page, pageSize, platform, accountType, status, search, groupID, privacyMode, sortBy, sortOrder)
+	}
+	if groupID > 0 {
+		if err := s.ValidateAccountGroupBindings(ctx, []int64{groupID}); err != nil {
+			return nil, 0, err
+		}
+	}
+	repository, ok := s.accountRepo.(accountUpstreamURLFilterRepository)
+	if !ok {
+		return nil, 0, errors.New("account repository does not support upstream URL filtering")
+	}
+	params := pagination.PaginationParams{Page: page, PageSize: pageSize, SortBy: sortBy, SortOrder: sortOrder}
+	accounts, result, err := repository.ListWithUpstreamURLFilters(ctx, params, platform, accountType, status, search, groupID, privacyMode, upstreamURL)
+	if err != nil {
+		return nil, 0, err
+	}
+	return accounts, result.Total, nil
+}
+
 func (s *adminServiceImpl) ListAccountsForSchedulerScoreFilter(ctx context.Context, platform, accountType, status, search string, groupID int64, privacyMode string) ([]Account, error) {
 	if s == nil || s.accountRepo == nil {
 		return nil, nil
 	}
 	return s.accountRepo.ListAllWithFilters(ctx, platform, accountType, status, search, groupID, privacyMode)
+}
+
+func (s *adminServiceImpl) ListAccountsForSchedulerScoreFilterWithUpstreamURL(ctx context.Context, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL string) ([]Account, error) {
+	if s == nil || s.accountRepo == nil {
+		return nil, nil
+	}
+	upstreamURL = strings.TrimSpace(upstreamURL)
+	if upstreamURL == "" {
+		return s.accountRepo.ListAllWithFilters(ctx, platform, accountType, status, search, groupID, privacyMode)
+	}
+	repository, ok := s.accountRepo.(accountUpstreamURLFilterRepository)
+	if !ok {
+		return nil, errors.New("account repository does not support upstream URL filtering")
+	}
+	return repository.ListAllWithUpstreamURLFilters(ctx, platform, accountType, status, search, groupID, privacyMode, upstreamURL)
 }
 
 func (s *adminServiceImpl) ListOpenAISchedulableAccountsForSchedulerScore(ctx context.Context, groupID *int64) ([]Account, error) {
@@ -1293,6 +1337,9 @@ func (s *adminServiceImpl) resolveBulkUpdateTargetIDs(ctx context.Context, filte
 	if filters == nil {
 		return nil, nil
 	}
+	if len([]rune(strings.TrimSpace(filters.UpstreamURL))) > 512 {
+		return nil, errors.New("upstream_url filter must be 512 characters or fewer")
+	}
 
 	groupID := int64(0)
 	switch strings.TrimSpace(filters.Group) {
@@ -1312,7 +1359,7 @@ func (s *adminServiceImpl) resolveBulkUpdateTargetIDs(ctx context.Context, filte
 	accountIDs := make([]int64, 0, pageSize)
 
 	for {
-		accounts, total, err := s.ListAccounts(
+		accounts, total, err := s.ListAccountsWithUpstreamURL(
 			ctx,
 			page,
 			pageSize,
@@ -1322,6 +1369,7 @@ func (s *adminServiceImpl) resolveBulkUpdateTargetIDs(ctx context.Context, filte
 			filters.Search,
 			groupID,
 			filters.PrivacyMode,
+			filters.UpstreamURL,
 			"",
 			"",
 		)

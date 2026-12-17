@@ -177,6 +177,50 @@ func (h *APIKeyHandler) GetByID(c *gin.Context) {
 	response.Success(c, dto.APIKeyFromService(key).Localized(c.GetHeader("Accept-Language")))
 }
 
+type CreateCanvasEmbedGrantRequest struct {
+	CanvasOrigin string `json:"canvas_origin" binding:"required"`
+}
+
+type CanvasEmbedGrantResponse struct {
+	AccessToken  string    `json:"access_token"`
+	UserID       int64     `json:"user_id"`
+	CredentialID string    `json:"credential_id"`
+	PollOnly     bool      `json:"poll_only"`
+	ExpiresAt    time.Time `json:"expires_at"`
+}
+
+// CreateCanvasEmbedGrant issues a short-lived, image-only bearer bound to an owned API key.
+func (h *APIKeyHandler) CreateCanvasEmbedGrant(c *gin.Context) {
+	subject, ok := middleware2.GetAuthSubjectFromContext(c)
+	if !ok {
+		response.Unauthorized(c, "User not authenticated")
+		return
+	}
+	keyID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || keyID <= 0 {
+		response.BadRequest(c, "Invalid API key ID")
+		return
+	}
+	var req CreateCanvasEmbedGrantRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "Invalid Canvas origin")
+		return
+	}
+	parentOrigin := strings.TrimSpace(c.GetHeader("Origin"))
+	if parentOrigin == "" {
+		response.BadRequest(c, "Origin header is required")
+		return
+	}
+	token, expiresAt, pollOnly, err := h.apiKeyService.IssueCanvasEmbedToken(
+		c.Request.Context(), subject.UserID, keyID, parentOrigin, req.CanvasOrigin,
+	)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, CanvasEmbedGrantResponse{AccessToken: token, UserID: subject.UserID, CredentialID: strconv.FormatInt(keyID, 10), PollOnly: pollOnly, ExpiresAt: expiresAt})
+}
+
 // Create handles creating a new API key
 // POST /api/v1/api-keys
 func (h *APIKeyHandler) Create(c *gin.Context) {

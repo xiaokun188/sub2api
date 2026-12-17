@@ -1,45 +1,57 @@
 <template>
-  <div v-if="rows.length" class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-    <article v-for="row in rows" :key="`${row.platform}:${row.group_id}:${row.model}`" class="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-dark-700 dark:bg-dark-800">
-      <div class="flex items-start gap-3">
-        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl" :class="providerGradient(row.platform)">
-          <ProviderIcon :provider="row.platform" :size="20" />
+  <div v-if="rows.length" class="space-y-8">
+    <section v-for="group in providerGroups" :key="group.provider" class="space-y-4" :aria-label="group.label">
+      <header class="flex items-center gap-3 px-1">
+        <span class="grid h-9 w-9 shrink-0 place-items-center rounded-full ring-1 ring-black/5 dark:ring-white/10" :class="[providerGradient(group.provider), providerTintClass(group.provider)]" aria-hidden="true">
+          <ProviderIcon :provider="group.provider" :size="18" />
         </span>
-        <div class="min-w-0 flex-1">
-          <h3 class="truncate text-sm font-bold text-gray-900 dark:text-gray-100" :title="row.group_name || providerLabel(row.platform)">{{ row.group_name || providerLabel(row.platform) }}</h3>
-          <div class="mt-1 flex min-w-0 items-center gap-1.5 text-[10px]">
-            <span class="shrink-0 rounded px-1 py-0.5" :class="providerBadgeClass(row.platform)">{{ providerLabel(row.platform) }}</span>
-            <span class="truncate text-gray-500 dark:text-gray-400">{{ row.model === '__other__' ? t('channelMonitorV2.otherModels') : row.model || t('monitorCapability.liveTraffic') }}</span>
+        <h2 class="text-base font-semibold text-gray-800 dark:text-gray-100">{{ group.label }}</h2>
+        <span class="inline-flex min-w-6 items-center justify-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium tabular-nums text-gray-500 dark:bg-dark-700 dark:text-gray-400">{{ group.rows.length }}</span>
+      </header>
+
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        <article v-for="row in group.rows" :key="`${row.platform}:${row.group_id}:${row.model}`" class="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm dark:border-dark-700 dark:bg-dark-800">
+          <div class="flex items-start gap-3">
+            <span class="grid h-9 w-9 shrink-0 place-items-center rounded-xl" :class="providerGradient(row.platform)">
+              <ProviderIcon :provider="row.platform" :size="20" />
+            </span>
+            <div class="min-w-0 flex-1">
+              <h3 class="truncate text-sm font-bold text-gray-900 dark:text-gray-100" :title="row.group_name || providerLabel(row.platform)">{{ row.group_name || providerLabel(row.platform) }}</h3>
+              <div class="mt-1 flex min-w-0 items-center gap-1.5 text-[10px]">
+                <span class="shrink-0 rounded px-1 py-0.5" :class="providerBadgeClass(row.platform)">{{ providerLabel(row.platform) }}</span>
+                <span class="truncate text-gray-500 dark:text-gray-400">{{ row.model === '__other__' ? t('channelMonitorV2.otherModels') : row.model || t('monitorCapability.liveTraffic') }}</span>
+              </div>
+            </div>
+            <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold" :class="healthBadge(row)">{{ t(`monitorCapability.health.${row.health.overall}`) }}</span>
           </div>
-        </div>
-        <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold" :class="healthBadge(row)">{{ t(`monitorCapability.health.${row.health.overall}`) }}</span>
+          <div class="mt-5 grid grid-cols-3 gap-2">
+            <div class="rounded-2xl border border-gray-100 bg-gray-50 p-2.5 dark:border-dark-700 dark:bg-dark-900/30">
+              <p class="text-[10px] text-gray-500 dark:text-gray-400">{{ t('channelMonitorV2.metrics.cacheRate') }}</p>
+              <p class="mt-1 text-base font-bold tabular-nums text-gray-800 dark:text-gray-100">{{ percent(row.metrics.cache_rate) }}</p>
+            </div>
+            <div class="rounded-2xl border border-gray-100 bg-gray-50 p-2.5 dark:border-dark-700 dark:bg-dark-900/30">
+              <p class="text-[10px] text-gray-500 dark:text-gray-400">{{ t('channelMonitorV2.metrics.successRate') }}</p>
+              <p class="mt-1 text-base font-bold tabular-nums" :class="successClass(row)">{{ row.health.error_rate === 'unknown' ? '—' : percent(1 - row.metrics.error_rate) }}</p>
+            </div>
+            <div class="rounded-2xl border border-gray-100 bg-gray-50 p-2.5 dark:border-dark-700 dark:bg-dark-900/30">
+              <p class="text-[10px] text-gray-500 dark:text-gray-400">{{ t('channelMonitorV2.metrics.ttftP50') }}</p>
+              <p class="mt-1 text-base font-bold tabular-nums text-gray-800 dark:text-gray-100">{{ formatMs(row.metrics.ttft.p50_ms) }}</p>
+            </div>
+          </div>
+          <div class="mt-4">
+            <div class="mb-2 flex justify-between text-[10px] text-gray-500 dark:text-gray-400">
+              <span>{{ t('monitorCapability.liveTraffic') }} · {{ bucketLabel }}</span>
+              <span>{{ t('monitorCapability.recent', { count: 20 }) }}</span>
+            </div>
+            <div class="flex h-5 items-end gap-[3px]">
+              <span v-for="(bucket, index) in buckets(row)" :key="index" class="min-w-0 flex-1 rounded-[4px]" :class="bucketClass(bucket)" :style="{ height: bucketHeight(bucket) }" :title="bucketTitle(bucket)" />
+            </div>
+            <div class="mt-1 flex justify-between text-[9px] text-gray-400"><span>{{ t('monitorCommon.past') }}</span><span>{{ t('monitorCommon.now') }}</span></div>
+          </div>
+          <MonitorCapabilityStatus v-if="showCapability" :summary="row.capability" />
+        </article>
       </div>
-      <div class="mt-5 grid grid-cols-3 gap-2">
-        <div class="rounded-2xl border border-gray-100 bg-gray-50 p-2.5 dark:border-dark-700 dark:bg-dark-900/30">
-          <p class="text-[10px] text-gray-500 dark:text-gray-400">{{ t('channelMonitorV2.metrics.cacheRate') }}</p>
-          <p class="mt-1 text-base font-bold tabular-nums text-gray-800 dark:text-gray-100">{{ percent(row.metrics.cache_rate) }}</p>
-        </div>
-        <div class="rounded-2xl border border-gray-100 bg-gray-50 p-2.5 dark:border-dark-700 dark:bg-dark-900/30">
-          <p class="text-[10px] text-gray-500 dark:text-gray-400">{{ t('channelMonitorV2.metrics.successRate') }}</p>
-          <p class="mt-1 text-base font-bold tabular-nums" :class="successClass(row)">{{ row.health.error_rate === 'unknown' ? '—' : percent(1 - row.metrics.error_rate) }}</p>
-        </div>
-        <div class="rounded-2xl border border-gray-100 bg-gray-50 p-2.5 dark:border-dark-700 dark:bg-dark-900/30">
-          <p class="text-[10px] text-gray-500 dark:text-gray-400">{{ t('channelMonitorV2.metrics.ttftP50') }}</p>
-          <p class="mt-1 text-base font-bold tabular-nums text-gray-800 dark:text-gray-100">{{ formatMs(row.metrics.ttft.p50_ms) }}</p>
-        </div>
-      </div>
-      <div class="mt-4">
-        <div class="mb-2 flex justify-between text-[10px] text-gray-500 dark:text-gray-400">
-          <span>{{ t('monitorCapability.liveTraffic') }} · {{ bucketLabel }}</span>
-          <span>{{ t('monitorCapability.recent', { count: 20 }) }}</span>
-        </div>
-        <div class="flex h-5 items-end gap-[3px]">
-          <span v-for="(bucket, index) in buckets(row)" :key="index" class="min-w-0 flex-1 rounded-[4px]" :class="bucketClass(bucket)" :style="{ height: bucketHeight(bucket) }" :title="bucketTitle(bucket)" />
-        </div>
-        <div class="mt-1 flex justify-between text-[9px] text-gray-400"><span>{{ t('monitorCommon.past') }}</span><span>{{ t('monitorCommon.now') }}</span></div>
-      </div>
-      <MonitorCapabilityStatus v-if="showCapability" :summary="row.capability" />
-    </article>
+    </section>
   </div>
   <EmptyState v-else :title="t('channelMonitorV2.empty.title')" :description="t('channelMonitorV2.empty.description')" />
 </template>
@@ -57,6 +69,22 @@ import { formatMonitorMs as formatMs, formatMonitorPercent as percent } from './
 const props = defineProps<{ rows: MonitorMatrixRow[]; coverage: MonitorCoverage; showCapability: boolean }>()
 const { t, locale } = useI18n()
 const { providerLabel, providerBadgeClass } = useChannelMonitorFormat()
+const providerGroups = computed(() => {
+  const groups = new Map<string, MonitorMatrixRow[]>()
+  for (const row of props.rows) {
+    const rows = groups.get(row.platform) ?? []
+    rows.push(row)
+    groups.set(row.platform, rows)
+  }
+  return Array.from(groups, ([provider, rows]) => ({ provider, label: providerLabel(provider), rows }))
+})
+
+function providerTintClass(provider: string): string {
+  return providerBadgeClass(provider).split(' ').filter(className =>
+    className.startsWith('text-') || className.startsWith('dark:text-')
+  ).join(' ')
+}
+
 const bucketLabel = computed(() => props.coverage.bucket_seconds >= 3600
   ? t('channelMonitorV2.bucket.hours', { count: props.coverage.bucket_seconds / 3600 })
   : t('channelMonitorV2.bucket.minutes', { count: props.coverage.bucket_seconds / 60 }))

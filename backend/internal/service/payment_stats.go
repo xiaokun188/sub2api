@@ -53,6 +53,25 @@ func (s *PaymentService) GetDashboardStats(ctx context.Context, days int) (*Dash
 	return st, nil
 }
 
+// GetRevenueInRange returns paid recharge revenue and order count for a time range.
+func (s *PaymentService) GetRevenueInRange(ctx context.Context, start, end time.Time) (float64, int64, error) {
+	orders, err := s.entClient.PaymentOrder.Query().
+		Where(
+			paymentorder.StatusIn(OrderStatusCompleted, OrderStatusPaid, OrderStatusRecharging),
+			paymentorder.PaidAtGTE(start),
+			paymentorder.PaidAtLT(end),
+		).
+		All(ctx)
+	if err != nil {
+		return 0, 0, err
+	}
+	var amount float64
+	for _, order := range orders {
+		amount += order.PayAmount - order.RefundAmount
+	}
+	return amount, int64(len(orders)), nil
+}
+
 func computeBasicStats(st *DashboardStats, orders []*dbent.PaymentOrder, todayStart time.Time) {
 	st.TotalAmount = make(CurrencyAmounts)
 	st.TodayAmount = make(CurrencyAmounts)

@@ -41,6 +41,36 @@ func TestNormalizeVisibleMethods(t *testing.T) {
 	}
 }
 
+func TestNormalizeVisibleMethodsExpandsAllinpayProvider(t *testing.T) {
+	t.Parallel()
+
+	got := NormalizeVisibleMethods([]string{"allinpay", "stripe"})
+	want := []string{"alipay", "wxpay", "stripe"}
+	if len(got) != len(want) {
+		t.Fatalf("NormalizeVisibleMethods len = %d, want %d (%v)", len(got), len(want), got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("NormalizeVisibleMethods[%d] = %q, want %q (full=%v)", i, got[i], want[i], got)
+		}
+	}
+}
+
+func TestNormalizeConfiguredPaymentTypesPreservesAllinpayProvider(t *testing.T) {
+	t.Parallel()
+
+	got := NormalizeConfiguredPaymentTypes([]string{"allinpay", "alipay_direct", "wxpay_direct", "stripe"})
+	want := []string{"allinpay", "alipay", "wxpay", "stripe"}
+	if len(got) != len(want) {
+		t.Fatalf("NormalizeConfiguredPaymentTypes len = %d, want %d (%v)", len(got), len(want), got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Fatalf("NormalizeConfiguredPaymentTypes[%d] = %q, want %q (full=%v)", i, got[i], want[i], got)
+		}
+	}
+}
+
 func TestEnabledVisibleMethodsForEasyPayIncludesCustomSupportedTypes(t *testing.T) {
 	t.Parallel()
 
@@ -510,8 +540,10 @@ func TestNormalizeVisibleMethodSource(t *testing.T) {
 	}{
 		{name: "alipay official alias", method: payment.TypeAlipay, input: "alipay", want: VisibleMethodSourceOfficialAlipay},
 		{name: "alipay easypay alias", method: payment.TypeAlipay, input: "easypay", want: VisibleMethodSourceEasyPayAlipay},
+		{name: "alipay allinpay alias", method: payment.TypeAlipay, input: payment.TypeAllinpay, want: VisibleMethodSourceAllinpayAlipay},
 		{name: "wxpay official alias", method: payment.TypeWxpay, input: "wxpay", want: VisibleMethodSourceOfficialWechat},
 		{name: "wxpay easypay alias", method: payment.TypeWxpay, input: "easypay", want: VisibleMethodSourceEasyPayWechat},
+		{name: "wxpay allinpay alias", method: payment.TypeWxpay, input: payment.TypeAllinpay, want: VisibleMethodSourceAllinpayWechat},
 		{name: "unsupported source", method: payment.TypeWxpay, input: "stripe", want: ""},
 	}
 
@@ -537,8 +569,10 @@ func TestVisibleMethodProviderKeyForSource(t *testing.T) {
 	}{
 		{name: "official alipay", method: payment.TypeAlipay, source: VisibleMethodSourceOfficialAlipay, want: payment.TypeAlipay, ok: true},
 		{name: "easypay alipay", method: payment.TypeAlipay, source: VisibleMethodSourceEasyPayAlipay, want: payment.TypeEasyPay, ok: true},
+		{name: "allinpay alipay", method: payment.TypeAlipay, source: VisibleMethodSourceAllinpayAlipay, want: payment.TypeAllinpay, ok: true},
 		{name: "official wechat", method: payment.TypeWxpay, source: VisibleMethodSourceOfficialWechat, want: payment.TypeWxpay, ok: true},
 		{name: "easypay wechat", method: payment.TypeWxpay, source: VisibleMethodSourceEasyPayWechat, want: payment.TypeEasyPay, ok: true},
+		{name: "allinpay wechat", method: payment.TypeWxpay, source: VisibleMethodSourceAllinpayWechat, want: payment.TypeAllinpay, ok: true},
 		{name: "mismatched method and source", method: payment.TypeAlipay, source: VisibleMethodSourceOfficialWechat, want: "", ok: false},
 	}
 

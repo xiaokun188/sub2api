@@ -1,6 +1,7 @@
 export default {
   common: {
     loading: '加载中...',
+    loadFailed: '加载失败',
     submitting: '提交中...',
     justNow: '刚刚',
     peakRateTooltip: '高峰倍率：{window}',
@@ -169,6 +170,7 @@ export default {
     apiKeys: 'API 密钥',
     batchImage: '批量生图',
     usage: '使用记录',
+    ledger: '项目台账',
     redeem: '兑换',
     affiliate: '邀请返利',
     affiliateManagement: '邀请返利',

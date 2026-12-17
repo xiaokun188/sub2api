@@ -357,7 +357,7 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 		PaymentDailyLimit:                                      paymentCfg.DailyLimit,
 		PaymentOrderTimeoutMin:                                 paymentCfg.OrderTimeoutMin,
 		PaymentMaxPendingOrders:                                paymentCfg.MaxPendingOrders,
-		PaymentEnabledTypes:                                    paymentCfg.EnabledTypes,
+		PaymentEnabledTypes:                                    paymentCfg.ConfiguredTypes,
 		PaymentBalanceDisabled:                                 paymentCfg.BalanceDisabled,
 		PaymentBalanceRechargeMultiplier:                       paymentCfg.BalanceRechargeMultiplier,
 		PaymentSubscriptionUSDToCNYRate:                        paymentCfg.SubscriptionUSDToCNYRate,
@@ -419,6 +419,31 @@ func (h *SettingHandler) GetSettings(c *gin.Context) {
 	}
 
 	response.Success(c, systemSettingsResponseData(payload, authSourceDefaults))
+}
+
+func (h *SettingHandler) GetAdminAccountUpstreamAPIs(c *gin.Context) {
+	items, err := h.settingService.GetAdminAccountUpstreamAPIs(c.Request.Context())
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, items)
+}
+
+func (h *SettingHandler) UpdateAdminAccountUpstreamAPIs(c *gin.Context) {
+	var request struct {
+		Items *[]service.AdminAccountUpstreamAPI `json:"items" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&request); err != nil || request.Items == nil {
+		response.BadRequest(c, "items is required")
+		return
+	}
+	items, err := h.settingService.UpdateAdminAccountUpstreamAPIs(c.Request.Context(), *request.Items)
+	if err != nil {
+		response.ErrorFrom(c, err)
+		return
+	}
+	response.Success(c, items)
 }
 
 // openaiFastPolicySettingsToDTO converts service -> dto for OpenAI fast policy.

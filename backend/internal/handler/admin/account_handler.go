@@ -187,6 +187,7 @@ type BulkUpdateAccountFilters struct {
 	Type        string `json:"type"`
 	Status      string `json:"status"`
 	Group       string `json:"group"`
+	UpstreamURL string `json:"upstream_url"`
 	Search      string `json:"search"`
 	PrivacyMode string `json:"privacy_mode"`
 }
@@ -621,18 +622,53 @@ func (h *AccountHandler) buildOpenAIAccountSchedulerScores(
 	return baseScores, groupScoresByAccount
 }
 
+type upstreamURLAccountListService interface {
+	ListAccountsWithUpstreamURL(ctx context.Context, page, pageSize int, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL, sortBy, sortOrder string) ([]service.Account, int64, error)
+	ListAccountsForSchedulerScoreFilterWithUpstreamURL(ctx context.Context, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL string) ([]service.Account, error)
+}
+
+func parseUpstreamURLFilter(c *gin.Context) (string, error) {
+	value := strings.TrimSpace(c.Query("upstream_url"))
+	if len([]rune(value)) > 512 {
+		return "", fmt.Errorf("upstream_url filter must be 512 characters or fewer")
+	}
+	return value, nil
+}
+
+func (h *AccountHandler) listAccountsWithUpstreamURL(ctx context.Context, page, pageSize int, platform, accountType, status, search string, groupID int64, privacyMode, upstreamURL, sortBy, sortOrder string) ([]service.Account, int64, error) {
+	if upstreamURL == "" {
+		return h.adminService.ListAccounts(ctx, page, pageSize, platform, accountType, status, search, groupID, privacyMode, sortBy, sortOrder)
+	}
+	lister, ok := h.adminService.(upstreamURLAccountListService)
+	if !ok {
+		return nil, 0, errors.New("account service does not support upstream URL filtering")
+	}
+	return lister.ListAccountsWithUpstreamURL(ctx, page, pageSize, platform, accountType, status, search, groupID, privacyMode, upstreamURL, sortBy, sortOrder)
+}
+
 func (h *AccountHandler) listAccountSchedulerScoreFilterPool(
 	ctx context.Context,
 	platform, accountType, status, search string,
 	groupID int64,
-	privacyMode string,
+	privacyMode, upstreamURL string,
 ) []service.Account {
 	if h.adminService == nil || (platform != "" && platform != service.PlatformOpenAI) {
 		return nil
 	}
 	// 池只用于 OpenAI 分数计算（非 OpenAI 账号会在打分时被丢弃），
 	// 无论列表页平台过滤为何，查询一律限定 openai，避免无过滤时全表扫描。
-	accounts, err := h.adminService.ListAccountsForSchedulerScoreFilter(ctx, service.PlatformOpenAI, accountType, status, search, groupID, privacyMode)
+	var accounts []service.Account
+	var err error
+	if upstreamURL != "" {
+		lister, ok := h.adminService.(upstreamURLAccountListService)
+		if !ok {
+			slog.Warn("openai_scheduler_filter_score_pool_failed", "error", "account service does not support upstream URL filtering")
+			return nil
+		}
+		accounts, err = lister.ListAccountsForSchedulerScoreFilterWithUpstreamURL(ctx, service.PlatformOpenAI, accountType, status, search, groupID, privacyMode, upstreamURL)
+	} else {
+		accounts, err = h.adminService.ListAccountsForSchedulerScoreFilter(ctx, service.PlatformOpenAI, accountType, status, search, groupID, privacyMode)
+	}
 	if err != nil {
 		slog.Warn("openai_scheduler_filter_score_pool_failed", "error", err)
 		return nil
@@ -648,6 +684,11 @@ func (h *AccountHandler) List(c *gin.Context) {
 	accountType := c.Query("type")
 	status := c.Query("status")
 	search := c.Query("search")
+	upstreamURL, upstreamURLErr := parseUpstreamURLFilter(c)
+	if upstreamURLErr != nil {
+		response.BadRequest(c, upstreamURLErr.Error())
+		return
+	}
 	privacyMode := strings.TrimSpace(c.Query("privacy_mode"))
 	sortBy := c.DefaultQuery("sort_by", "name")
 	sortOrder := c.DefaultQuery("sort_order", "asc")
@@ -678,7 +719,7 @@ func (h *AccountHandler) List(c *gin.Context) {
 		}
 	}
 
-	accounts, total, err := h.adminService.ListAccounts(c.Request.Context(), page, pageSize, platform, accountType, status, search, groupID, privacyMode, sortBy, sortOrder)
+	accounts, total, err := h.listAccountsWithUpstreamURL(c.Request.Context(), page, pageSize, platform, accountType, status, search, groupID, privacyMode, upstreamURL, sortBy, sortOrder)
 	if err != nil {
 		response.ErrorFrom(c, err)
 		return
@@ -723,7 +764,7 @@ func (h *AccountHandler) List(c *gin.Context) {
 		}
 	}
 	if includeSchedulerScore && pageHasOpenAIAccounts {
-		schedulerFilterPool := h.listAccountSchedulerScoreFilterPool(c.Request.Context(), platform, accountType, status, search, groupID, privacyMode)
+		schedulerFilterPool := h.listAccountSchedulerScoreFilterPool(c.Request.Context(), platform, accountType, status, search, groupID, privacyMode, upstreamURL)
 		schedulerScores, schedulerGroupScores = h.buildOpenAIAccountSchedulerScores(c.Request.Context(), accounts, schedulerFilterPool)
 	}
 
@@ -2406,6 +2447,7 @@ func toServiceBulkUpdateAccountFilters(filters *BulkUpdateAccountFilters) *servi
 		Type:        filters.Type,
 		Status:      filters.Status,
 		Group:       filters.Group,
+		UpstreamURL: filters.UpstreamURL,
 		Search:      filters.Search,
 		PrivacyMode: filters.PrivacyMode,
 	}

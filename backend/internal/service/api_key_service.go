@@ -289,6 +289,7 @@ type RateLimitCacheInvalidator interface {
 }
 
 type APIKeyService struct {
+	desktopGrantAuthority *DesktopGrantAuthority
 	apiKeyRepo                APIKeyRepository
 	userRepo                  UserRepository
 	groupRepo                 GroupRepository

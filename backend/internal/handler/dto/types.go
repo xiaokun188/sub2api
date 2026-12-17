@@ -677,7 +677,9 @@ type UsageLog struct {
 	CacheTTLOverridden bool `json:"cache_ttl_overridden"`
 
 	// BillingMode 计费模式：token/image
-	BillingMode *string `json:"billing_mode,omitempty"`
+	BillingMode        *string `json:"billing_mode,omitempty"`
+	VideoCount         int     `json:"video_count,omitempty"`
+	VideoBilledSeconds *int    `json:"video_billed_seconds,omitempty"`
 
 	CreatedAt time.Time `json:"created_at"`
 

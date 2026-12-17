@@ -33,11 +33,11 @@
           <span class="min-w-0 break-all">{{ model }}</span>
           <span
             class="shrink-0 rounded px-1.5 py-0.5 text-[10px]"
-            :class="hasPricing(model)
+            :class="hasCustomPricing(model)
               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-300'
               : 'bg-gray-100 text-gray-500 dark:bg-dark-700 dark:text-gray-400'"
           >
-            {{ hasPricing(model) ? t('admin.channels.form.priced', '已定价') : t('admin.channels.form.unpriced', '未定价') }}
+            {{ hasCustomPricing(model) ? t('admin.channels.form.priced', '已定价') : t('admin.channels.form.unpriced', '默认定价') }}
           </span>
         </button>
       </div>
@@ -95,7 +95,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/icons/Icon.vue'
 import PricingEntryCard from './PricingEntryCard.vue'
-import { createDefaultTimePricingForm, type PricingFormEntry } from './types'
+import { createDefaultPricingFormEntry, type PricingFormEntry } from './types'
 
 const { t } = useI18n()
 
@@ -128,39 +128,29 @@ const modelRows = computed(() => [...new Set([
   ...props.entries.flatMap(entry => entry.models),
 ])].filter(model => !excludedModels.value.has(model)))
 
-function createEntry(models: string[]): PricingFormEntry {
-  return {
-    models,
-    billing_mode: 'token',
-    input_price: null,
-    output_price: null,
-    cache_write_price: null,
-    cache_write_1h_price: null,
-    cache_write_12h_price: null,
-    cache_read_price: null,
-    fast_multiplier: null,
-    flex_multiplier: null,
-    ultrafast_multiplier: null,
-    reasoning_effort_multipliers: null,
-    image_input_price: null,
-    image_output_price: null,
-    per_request_price: null,
-    intervals: [],
-    time_pricing: createDefaultTimePricingForm(),
-  }
+function hasPriceOverrides(fields: object) {
+  return Object.entries(fields).some(([field, value]) =>
+    (field.endsWith('_price') || field.endsWith('_multiplier')) &&
+    value != null && value !== ''
+  )
 }
 
-function hasPricing(model: string) {
-  return props.entries.some(entry => entry.models.includes(model))
+function hasCustomPricing(model: string) {
+  return props.entries.some(entry => entry.models.includes(model) && (
+    hasPriceOverrides(entry) ||
+    entry.intervals.some(interval => hasPriceOverrides(interval)) ||
+    Object.values(entry.reasoning_effort_multipliers || {}).some(value => value != null && value !== '') ||
+    entry.time_pricing.periods.some(period => period.multiplier != null && period.multiplier !== '')
+  ))
 }
 
 const activeEntry = computed<PricingFormEntry | null>(() => {
   if (activeModel.value) {
     const entry = props.entries.find(item => item.models.includes(activeModel.value))
-    return entry ? { ...entry, models: [activeModel.value] } : createEntry([activeModel.value])
+    return entry ? { ...entry, models: [activeModel.value] } : createDefaultPricingFormEntry([activeModel.value])
   }
   if (customMode.value) {
-    return props.entries.find(item => item.models.length === 0) || createEntry([])
+    return props.entries.find(item => item.models.length === 0) || createDefaultPricingFormEntry([])
   }
   return null
 })

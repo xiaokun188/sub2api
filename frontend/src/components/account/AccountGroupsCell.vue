@@ -9,7 +9,7 @@
         :platform="group.platform"
         :subscription-type="group.subscription_type"
         :rate-multiplier="group.rate_multiplier"
-        :show-rate="false"
+        :show-rate="true"
         :truncate="false"
         class="min-w-0 max-w-full"
       />
@@ -61,7 +61,7 @@
               :platform="group.platform"
               :subscription-type="group.subscription_type"
               :rate-multiplier="group.rate_multiplier"
-              :show-rate="false"
+              :show-rate="true"
               :truncate="false"
               class="min-w-0 max-w-full"
             />

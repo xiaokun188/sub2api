@@ -102,3 +102,40 @@ func TestAuthServiceRefreshTokenPairConsumesTokenOnce(t *testing.T) {
 	require.Equal(t, 1, successes)
 	require.Equal(t, workers-1, invalid)
 }
+
+func TestAuthServiceRefreshTokenPairRejectsMismatchedSessionBeforeConsumption(t *testing.T) {
+	ctx := context.Background()
+	cache := newEmailBindRefreshTokenCacheStub()
+	user := &service.User{
+		ID:           42,
+		Email:        "refresh-session@example.com",
+		Username:     "refresh-session",
+		Role:         service.RoleUser,
+		Status:       service.StatusActive,
+		TokenVersion: 1,
+	}
+	cfg := &config.Config{JWT: config.JWTConfig{
+		Secret:                   "test-refresh-session-secret",
+		ExpireHour:               1,
+		AccessTokenExpireMinutes: 60,
+		RefreshTokenExpireDays:   7,
+	}}
+	svc := service.NewAuthService(nil, newEmailBindUserRepoStub(user), nil, cache, cfg, nil, nil, nil, nil, nil, nil, nil, nil)
+
+	pair, err := svc.GenerateTokenPair(ctx, user, "")
+	require.NoError(t, err)
+	_, err = svc.RefreshTokenPair(ctx, pair.RefreshToken, "another-session")
+	require.ErrorIs(t, err, service.ErrRefreshTokenFamilyMismatch)
+
+	refreshed, err := svc.RefreshTokenPair(ctx, pair.RefreshToken, pair.SessionID)
+	require.NoError(t, err, "a mismatched tab must not consume another session's refresh token")
+	require.Equal(t, pair.SessionID, refreshed.SessionID)
+
+	err = svc.RevokeRefreshToken(ctx, refreshed.RefreshToken, "another-session")
+	require.ErrorIs(t, err, service.ErrRefreshTokenFamilyMismatch)
+	next, err := svc.RefreshTokenPair(ctx, refreshed.RefreshToken, pair.SessionID)
+	require.NoError(t, err, "a mismatched logout must leave the current session usable")
+	require.NoError(t, svc.RevokeRefreshToken(ctx, next.RefreshToken, pair.SessionID))
+	_, err = svc.RefreshTokenPair(ctx, next.RefreshToken, pair.SessionID)
+	require.ErrorIs(t, err, service.ErrRefreshTokenInvalid)
+}

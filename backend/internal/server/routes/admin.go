@@ -38,6 +38,7 @@ func RegisterAdminRoutes(
 
 		// 仪表盘
 		registerDashboardRoutes(admin, h)
+		registerLedgerRoutes(admin, h)
 
 		// 用户管理
 		registerUserManagementRoutes(admin, h)
@@ -132,6 +133,18 @@ func RegisterAdminRoutes(
 
 		// 操作审计日志
 		registerAuditLogRoutes(admin, h, stepUpAuth)
+	}
+}
+
+func registerLedgerRoutes(admin *gin.RouterGroup, h *handler.Handlers) {
+	ledger := admin.Group("/ledger")
+	{
+		ledger.GET("/summary", h.Admin.Ledger.GetSummary)
+		ledger.GET("/trend", h.Admin.Ledger.GetTrend)
+		ledger.GET("/models", h.Admin.Ledger.GetModelStats)
+		ledger.GET("/users", h.Admin.Ledger.GetUserStats)
+		ledger.GET("/user-models", h.Admin.Ledger.GetUserModelStats)
+		ledger.GET("/monitor-costs", h.Admin.Ledger.GetMonitorCosts)
 	}
 }
 
@@ -577,6 +590,8 @@ func registerSettingsRoutes(admin *gin.RouterGroup, h *handler.Handlers, stepUpA
 	{
 		adminSettings.GET("", h.Admin.Setting.GetSettings)
 		adminSettings.PUT("", h.Admin.Setting.UpdateSettings)
+		adminSettings.GET("/account-upstream-apis", h.Admin.Setting.GetAdminAccountUpstreamAPIs)
+		adminSettings.PUT("/account-upstream-apis", h.Admin.Setting.UpdateAdminAccountUpstreamAPIs)
 		adminSettings.POST("/test-smtp", h.Admin.Setting.TestSMTPConnection)
 		adminSettings.POST("/send-test-email", h.Admin.Setting.SendTestEmail)
 		adminSettings.GET("/email-templates", h.Admin.Setting.ListEmailTemplates)

@@ -82,6 +82,7 @@ func RegisterUserRoutes(
 		// API Key管理
 		keys := authenticated.Group("/keys")
 		{
+			keys.POST("/:id/canvas-embed-grant", h.APIKey.CreateCanvasEmbedGrant)
 			keys.GET("", h.APIKey.List)
 			keys.GET("/:id", h.APIKey.GetByID)
 			keys.POST("", h.APIKey.Create)

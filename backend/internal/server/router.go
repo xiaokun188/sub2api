@@ -89,8 +89,22 @@ func SetupRouter(
 		settingService.SetOnUpdateCallback(refreshFrameOrigins)
 	}
 
+	var desktopAuthority *service.DesktopGrantAuthority
+	if cfg != nil && apiKeyService != nil && handlers != nil && handlers.Auth != nil &&
+		cfg.JWT.RefreshTokenExpireDays > 0 && cfg.JWT.RefreshTokenExpireDays <= 3650 {
+		authority, err := service.NewDesktopGrantAuthority(redisClient, apiKeyService, cfg.JWT.Secret, time.Duration(cfg.JWT.RefreshTokenExpireDays)*24*time.Hour)
+		if err == nil {
+			desktopAuthority = authority
+			apiKeyService.SetDesktopGrantAuthority(authority)
+			handlers.Auth.SetDesktopGrantAuthority(authority)
+		} else {
+			log.Printf("Warning: desktop account authentication is unavailable: %v", err)
+		}
+	} else {
+		log.Printf("Warning: desktop account authentication is unavailable because its configuration is incomplete")
+	}
 	// 注册路由
-	registerRoutes(r, handlers, jwtAuth, optionalJWTAuth, adminAuth, apiKeyAuth, auditLog, stepUpAuth, apiKeyService, subscriptionService, opsService, settingService, compositeResolver, cfg, redisClient)
+	registerRoutes(r, handlers, jwtAuth, optionalJWTAuth, adminAuth, apiKeyAuth, auditLog, stepUpAuth, apiKeyService, subscriptionService, opsService, settingService, compositeResolver, cfg, redisClient, desktopAuthority)
 
 	return r
 }
@@ -112,9 +126,46 @@ func registerRoutes(
 	compositeResolver *service.CompositeRouteResolver,
 	cfg *config.Config,
 	redisClient *redis.Client,
+	desktopAuthority *service.DesktopGrantAuthority,
 ) {
 	// 通用路由（健康检查、状态等）
-	routes.RegisterCommonRoutes(r)
+	desktopStatus := func(c *gin.Context) gin.H {
+		data := gin.H{"desktop_account_enabled": false, "desktop_account_state": "disabled", "desktop_auth_protocol": 1}
+		if desktopAuthority == nil {
+			data["desktop_account_state"] = "configuration_error"
+			return data
+		}
+		if err := desktopAuthority.Ready(c.Request.Context()); err != nil {
+			data["desktop_account_state"] = "dependency_unavailable"
+			return data
+		}
+		if settingService == nil {
+			data["desktop_account_state"] = "dependency_unavailable"
+			return data
+		}
+		settings, err := settingService.GetPublicSettings(c.Request.Context())
+		if err != nil || settings == nil {
+			data["desktop_account_state"] = "dependency_unavailable"
+			return data
+		}
+		return gin.H{
+			"system_name":                     settings.SiteName,
+			"desktop_account_enabled":         true,
+			"desktop_account_state":           "ready",
+			"desktop_auth_protocol":           1,
+			"desktop_takeover_supported":      true,
+			"register_enabled":                false,
+			"password_login_enabled":          true,
+			"turnstile_check":                 false,
+			"turnstile_site_key":              settings.TurnstileSiteKey,
+			"password_register_enabled":       false,
+			"phone_register_enabled":          false,
+			"email_verification":              false,
+			"invitation_registration_enabled": false,
+			"invitation_code_required":        false,
+		}
+	}
+	routes.RegisterCommonRoutes(r, desktopStatus)
 
 	// API v1
 	v1 := r.Group("/api/v1")
@@ -125,6 +176,7 @@ func registerRoutes(
 
 	// 注册各模块路由
 	routes.RegisterAuthRoutes(v1, h, jwtAuth, auditLog, redisClient, settingService, panelRateLimiter)
+	routes.RegisterDesktopAuthRoutes(r, h.Auth, desktopAuthority, jwtAuth, redisClient, settingService)
 	routes.RegisterUserRoutes(v1, h, jwtAuth, auditLog, settingService, panelRateLimiter)
 	routes.RegisterModelPlazaRoutes(v1, h, optionalJWTAuth, settingService, panelRateLimiter)
 	routes.RegisterAdminRoutes(v1, h, adminAuth, auditLog, stepUpAuth, settingService, panelRateLimiter)

@@ -209,6 +209,7 @@ type UsageLog struct {
 	VideoCount           int
 	VideoResolution      *string
 	VideoDurationSeconds *int
+	VideoBilledSeconds   *int
 
 	CreatedAt time.Time
 

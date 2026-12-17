@@ -79,15 +79,71 @@
     >
       <Icon name="refresh" size="xs" :class="{ 'animate-spin': probing }" />
     </button>
+    <div v-if="isUnsupported" class="flex items-center gap-1">
+      <template v-if="manualRateEditing">
+        <input
+          ref="manualRateInputRef"
+          v-model="manualRateInput"
+          type="number"
+          min="0"
+          step="any"
+          class="input h-7 w-20 px-1.5 text-xs font-mono"
+          :aria-label="t('admin.accounts.upstreamBilling.manualRateInput')"
+          :disabled="manualRateSaving"
+          data-testid="upstream-billing-manual-rate-input"
+          @keydown.enter.prevent="saveManualRate"
+          @keydown.esc.prevent="cancelManualRate"
+        />
+        <button
+          type="button"
+          class="inline-flex h-6 w-6 items-center justify-center rounded text-emerald-600 hover:bg-emerald-50 disabled:opacity-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30"
+          :disabled="manualRateSaving"
+          :aria-label="t('common.save')"
+          :title="t('common.save')"
+          data-testid="upstream-billing-manual-rate-save"
+          @click="saveManualRate"
+        >
+          <Icon name="check" size="xs" />
+        </button>
+        <button
+          type="button"
+          class="inline-flex h-6 w-6 items-center justify-center rounded text-gray-500 hover:bg-gray-100 dark:hover:bg-dark-700"
+          :disabled="manualRateSaving"
+          :aria-label="t('common.cancel')"
+          :title="t('common.cancel')"
+          data-testid="upstream-billing-manual-rate-cancel"
+          @click="cancelManualRate"
+        >
+          <Icon name="x" size="xs" />
+        </button>
+      </template>
+      <template v-else>
+        <button
+          type="button"
+          class="whitespace-nowrap text-xs text-primary-600 hover:text-primary-700 dark:text-primary-400 dark:hover:text-primary-300"
+          :disabled="manualRateSaving"
+          :title="t('admin.accounts.upstreamBilling.setManualRateHint')"
+          data-testid="upstream-billing-manual-rate-edit"
+          @click="beginManualRateEdit"
+        >
+          {{ t('admin.accounts.upstreamBilling.setManualRate') }}
+        </button>
+        <span v-if="hasManualRate" class="whitespace-nowrap text-[11px] text-gray-500 dark:text-gray-400" data-testid="upstream-billing-manual-rate">
+          {{ t('admin.accounts.upstreamBilling.manualRate', { value: formatMultiplier(props.account.rate_multiplier ?? 1) }) }}
+        </span>
+      </template>
+    </div>
   </div>
   <span v-else class="text-sm text-gray-400 dark:text-dark-500">-</span>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { update as updateAccount } from '@/api/admin/accounts'
 import HelpTooltip from '@/components/common/HelpTooltip.vue'
 import Icon from '@/components/icons/Icon.vue'
+import { extractApiErrorMessage } from '@/utils/apiError'
 import { formatMultiplier } from '@/utils/formatters'
 import type { Account, UpstreamBillingProbeSnapshot } from '@/types'
 
@@ -100,11 +156,17 @@ const props = withDefaults(defineProps<{
   globalProbeEnabled: true
 })
 
-defineEmits<{
+const emit = defineEmits<{
   (event: 'probe'): void
+  (event: 'updated', account: Account): void
+  (event: 'error', message: string): void
 }>()
 
 const { t } = useI18n()
+const manualRateEditing = ref(false)
+const manualRateSaving = ref(false)
+const manualRateInput = ref<string | number>('')
+const manualRateInputRef = ref<HTMLInputElement | null>(null)
 const CLOCK_SKEW_TOLERANCE_MS = 5 * 60 * 1000
 // 探测资格已放宽到全部 API-key 平台（上游是 sub2api 即可应答）。
 const eligible = computed(() => props.account.type === 'apikey')
@@ -201,6 +263,8 @@ const statusLabel = computed(() => {
   if (snapshot.value.status === 'failed') return t('admin.accounts.upstreamBilling.failed')
   return ''
 })
+const isUnsupported = computed(() => snapshot.value?.status === 'unsupported')
+const hasManualRate = computed(() => typeof props.account.rate_multiplier === 'number' && Number.isFinite(props.account.rate_multiplier))
 const statusClass = computed(() => {
   if (!snapshot.value) return 'text-gray-400 dark:text-gray-500'
   if (snapshot.value.status === 'unsupported') return 'text-gray-500 dark:text-gray-400'
@@ -210,6 +274,48 @@ const statusClass = computed(() => {
 })
 const hasEffectiveRate = computed(() => effectiveRate.value !== '-')
 const primaryValue = computed(() => hasEffectiveRate.value ? effectiveRate.value : statusLabel.value || '-')
+const beginManualRateEdit = async () => {
+  manualRateInput.value = String(props.account.rate_multiplier ?? 1)
+  manualRateEditing.value = true
+  await nextTick()
+  manualRateInputRef.value?.focus()
+  manualRateInputRef.value?.select()
+}
+const cancelManualRate = () => {
+  if (manualRateSaving.value) return
+  manualRateEditing.value = false
+  manualRateInput.value = ''
+}
+const saveManualRate = async () => {
+  if (manualRateSaving.value) return
+  const rawMultiplier = manualRateInput.value
+  if (rawMultiplier === '' || (typeof rawMultiplier === 'string' && rawMultiplier.trim() === '')) {
+    emit('error', t('admin.accounts.upstreamBilling.invalidManualRate'))
+    return
+  }
+  const multiplier = Number(rawMultiplier)
+  if (!Number.isFinite(multiplier) || multiplier < 0) {
+    emit('error', t('admin.accounts.upstreamBilling.invalidManualRate'))
+    return
+  }
+  if (multiplier === props.account.rate_multiplier && props.account.extra?.upstream_billing_rate_sync_enabled !== true) {
+    cancelManualRate()
+    return
+  }
+  manualRateSaving.value = true
+  try {
+    const updated = await updateAccount(props.account.id, {
+      rate_multiplier: multiplier,
+      upstream_billing_rate_sync_enabled: false
+    })
+    emit('updated', updated)
+    manualRateEditing.value = false
+  } catch (error) {
+    emit('error', extractApiErrorMessage(error, t('admin.accounts.upstreamBilling.saveManualRateFailed')))
+  } finally {
+    manualRateSaving.value = false
+  }
+}
 const formatDate = (value?: string) => value
   ? new Date(value).toLocaleString(undefined, {
       month: '2-digit',

@@ -7,6 +7,7 @@
             v-model:searchQuery="params.search"
             :filters="params"
             :groups="groups"
+            :upstream-apis="upstreamAPIs"
             @update:filters="(newFilters) => Object.assign(params, newFilters)"
             @change="debouncedReload"
             @update:searchQuery="debouncedReload"
@@ -158,6 +159,17 @@
                   </div>
                 </Teleport>
               </div>
+            </template>
+            <template #afterCreate>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                :disabled="!upstreamAPIsLoaded || upstreamAPIsLoadFailed"
+                :title="upstreamAPIsLoadFailed ? t('admin.accounts.upstreamAPIsLoadFailed') : undefined"
+                @click="showUpstreamAPIsModal = true"
+              >
+                {{ t('admin.accounts.upstreamAPIs') }}
+              </button>
             </template>
           </AccountTableActions>
         </div>
@@ -389,6 +401,8 @@
               :now="upstreamBillingNow"
               :probing="probingUpstreamBilling.has(row.id)"
               @probe="handleProbeUpstreamBilling(row)"
+              @updated="handleAccountUpdated"
+              @error="(message: string) => appStore.showError(message)"
             />
           </template>
           <template #cell-priority="{ row }">
@@ -468,6 +482,12 @@
       <template #pagination><Pagination v-if="pagination.total > 0" :page="pagination.page" :total="pagination.total" :page-size="pagination.page_size" @update:page="handlePageChange" @update:pageSize="handlePageSizeChange" /></template>
     </TablePageLayout>
     <CreateAccountModal :show="showCreate" :proxies="proxies" :groups="groups" @close="showCreate = false" @created="handleAccountsCreated" />
+    <AccountUpstreamAPIsModal
+      :show="showUpstreamAPIsModal"
+      :items="upstreamAPIs"
+      @close="showUpstreamAPIsModal = false"
+      @saved="handleUpstreamAPIsSaved"
+    />
     <EditAccountModal :show="showEdit" :account="edAcc" :proxies="proxies" :groups="groups" @close="showEdit = false" @updated="handleAccountUpdated" />
     <ReAuthAccountModal :show="showReAuth" :account="reAuthAcc" @close="closeReAuthModal" @reauthorized="handleAccountUpdated" />
     <AccountTestModal :show="showTest" :account="testingAcc" @close="closeTestModal" />
@@ -523,6 +543,7 @@ import Pagination from '@/components/common/Pagination.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { CreateAccountModal, EditAccountModal, BulkEditAccountModal, SyncFromCrsModal, TempUnschedStatusModal } from '@/components/account'
 import AccountTableActions from '@/components/admin/account/AccountTableActions.vue'
+import AccountUpstreamAPIsModal from '@/components/admin/account/AccountUpstreamAPIsModal.vue'
 import AccountTableFilters from '@/components/admin/account/AccountTableFilters.vue'
 import AccountBulkActionsBar from '@/components/admin/account/AccountBulkActionsBar.vue'
 import AccountActionMenu from '@/components/admin/account/AccountActionMenu.vue'
@@ -551,6 +572,7 @@ import { extractApiErrorMessage } from '@/utils/apiError'
 import { sanitizeUrl } from '@/utils/url'
 import { getFloatingPanelPosition } from '@/utils/floatingPanel'
 import { formatMultiplier } from '@/utils/formatters'
+import type { AdminAccountUpstreamAPI } from '@/api/admin/settings'
 import type { Account, AccountListItem, AccountPlatform, AccountSchedulerGroupScore, AccountType, AccountUsageInfo, Proxy as AccountProxy, AdminGroup, WindowStats, ClaudeModel, UpstreamBillingProbeSnapshot } from '@/types'
 
 const { t } = useI18n()
@@ -559,6 +581,10 @@ const authStore = useAuthStore()
 
 const proxies = ref<AccountProxy[]>([])
 const groups = ref<AdminGroup[]>([])
+const upstreamAPIs = ref<AdminAccountUpstreamAPI[]>([])
+const upstreamAPIsLoaded = ref(false)
+const upstreamAPIsLoadFailed = ref(false)
+const showUpstreamAPIsModal = ref(false)
 const groupsByID = computed(() => new Map(groups.value.map(group => [group.id, group])))
 const accountGroupsForRow = (account: Pick<AccountListItem, 'group_ids'>): AdminGroup[] => {
   const groupIDs = account.group_ids ?? []
@@ -642,6 +668,17 @@ const loadProxies = async (): Promise<void> => {
     console.error('Failed to load proxies:', error)
   }
 }
+const loadCustomUpstreamAPIs = async (): Promise<void> => {
+  try {
+    upstreamAPIs.value = await adminAPI.settings.getAccountUpstreamAPIs()
+    upstreamAPIsLoadFailed.value = false
+  } catch (error) {
+    upstreamAPIsLoadFailed.value = true
+    console.error('Failed to load custom upstream APIs:', error)
+  } finally {
+    upstreamAPIsLoaded.value = true
+  }
+}
 watch([showCreate, showEdit, showBulkEdit], (open: boolean[], wasOpen: boolean[] | undefined) => {
   if (open.some((isOpen: boolean, i: number) => isOpen && !wasOpen?.[i])) void loadProxies()
 })
@@ -650,6 +687,16 @@ watch([showCreate, showEdit, showBulkEdit], (open: boolean[], wasOpen: boolean[]
 const handleAccountsCreated = (): void => {
   void reload()
   void loadProxies()
+}
+
+const handleUpstreamAPIsSaved = (items: AdminAccountUpstreamAPI[]) => {
+  upstreamAPIs.value = items
+  upstreamAPIsLoaded.value = true
+  upstreamAPIsLoadFailed.value = false
+  if (params.upstream_url && !items.some(item => item.base_url === params.upstream_url)) {
+    params.upstream_url = ''
+  }
+  void reload()
 }
 
 const edAcc = ref<Account | null>(null)
@@ -1159,6 +1206,7 @@ const {
     type: '',
     privacy_mode: '',
     group: '',
+    upstream_url: '',
     search: '',
     lite: '1',
     include_scheduler_score: shouldIncludeSchedulerScore() ? '1' : '0',
@@ -1255,6 +1303,7 @@ const buildUpstreamBillingRateFilters = () => {
     type: typeof rawParams.type === 'string' ? rawParams.type : '',
     status: typeof rawParams.status === 'string' ? rawParams.status : '',
     group: typeof rawParams.group === 'string' ? rawParams.group : '',
+    upstream_url: typeof rawParams.upstream_url === 'string' ? rawParams.upstream_url : '',
     search: typeof rawParams.search === 'string' ? rawParams.search : '',
     privacy_mode: typeof rawParams.privacy_mode === 'string' ? rawParams.privacy_mode : '',
     sort_by: sortState.sort_by,
@@ -1537,6 +1586,7 @@ const refreshAccountsIncrementally = async () => {
         status?: string
         privacy_mode?: string
         group?: string
+        upstream_url?: string
         search?: string
         sort_by?: string
         sort_order?: AccountSortOrder
@@ -2139,6 +2189,7 @@ const buildBulkEditFilterSnapshot = () => {
     type: typeof rawParams.type === 'string' ? rawParams.type : '',
     status: typeof rawParams.status === 'string' ? rawParams.status : '',
     group: typeof rawParams.group === 'string' ? rawParams.group : '',
+    upstream_url: typeof rawParams.upstream_url === 'string' ? rawParams.upstream_url : '',
     search: typeof rawParams.search === 'string' ? rawParams.search : '',
     privacy_mode: typeof rawParams.privacy_mode === 'string' ? rawParams.privacy_mode : '',
     sort_by: typeof rawParams.sort_by === 'string' ? rawParams.sort_by : '',
@@ -2216,6 +2267,7 @@ const buildAccountQueryFilters = () => ({
   type: params.type || '',
   status: params.status || '',
   group: params.group || '',
+  upstream_url: params.upstream_url || '',
   privacy_mode: params.privacy_mode || '',
   search: params.search || '',
   sort_by: sortState.sort_by,
@@ -2251,6 +2303,16 @@ const accountMatchesCurrentFilters = (account: Account) => {
     } else if (!groupIds.includes(Number(filters.group))) {
       return false
     }
+  }
+  const upstreamURL = String(filters.upstream_url || '').trim().toLowerCase()
+  if (upstreamURL) {
+    const baseURL = typeof account.credentials?.base_url === 'string' ? account.credentials.base_url : ''
+    const protocolURLs = account.credentials?.api_base_urls
+    const protocolURLValues = protocolURLs && typeof protocolURLs === 'object'
+      ? Object.values(protocolURLs).filter((url): url is string => typeof url === 'string')
+      : []
+    const accountURLs = [baseURL, ...protocolURLValues].map(url => url.trim().toLowerCase()).filter(Boolean)
+    if (!accountURLs.some(url => url.includes(upstreamURL))) return false
   }
   const privacyMode = typeof account.extra?.privacy_mode === 'string' ? account.extra.privacy_mode : ''
   if (filters.privacy_mode) {
@@ -2653,7 +2715,8 @@ onMounted(async () => {
   loadUpstreamBillingProbeGlobalState()
   const [, groupsResult] = await Promise.allSettled([
     loadProxies(),
-    adminAPI.groups.getAll()
+    adminAPI.groups.getAll(),
+    loadCustomUpstreamAPIs()
   ])
   if (groupsResult.status === 'fulfilled') {
     groups.value = groupsResult.value

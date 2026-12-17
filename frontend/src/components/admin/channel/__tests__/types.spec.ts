@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   apiIntervalsToForm,
   apiTimePricingToForm,
+  createDefaultPricingFormEntry,
   createDefaultTimePricingForm,
   formIntervalsToAPI,
   formReasoningEffortMultipliersToAPI,
@@ -10,10 +11,58 @@ import {
   validateIntervals,
   validateReasoningEffortMultipliers,
   validateTimePricing,
+  withDefaultModelPricing,
   type IntervalFormEntry,
   type TimePricingFormEntry,
   type TimePricingPeriodFormEntry,
 } from '../types'
+
+describe('default channel model pricing entries', () => {
+  it('persists untouched models with null prices instead of copying system prices', () => {
+    const models = ['gpt-6-astra', 'gpt-6.1-sol', 'gpt-6.2-astra', 'gpt-6.2-sol']
+    const entries = withDefaultModelPricing([], models, [])
+
+    expect(entries.map(entry => entry.models)).toEqual(models.map(model => [model]))
+    for (const entry of entries) {
+      expect(entry.billing_mode).toBe('token')
+      for (const [field, value] of Object.entries(entry)) {
+        if (field.endsWith('_price') || field.endsWith('_multiplier') || field.endsWith('_multipliers')) {
+          expect(value, field).toBeNull()
+        }
+      }
+      expect(entry.intervals).toEqual([])
+      expect(formTimePricingToAPI(entry.time_pricing)).toBeNull()
+    }
+  })
+
+  it('preserves custom prices, including explicit zero, without duplicating models', () => {
+    const custom = { ...createDefaultPricingFormEntry(['gpt-6.1-sol']), input_price: 0, output_price: 12 }
+    const original = [custom]
+    const candidates = ['GPT-6.1-SOL', 'gpt-6.2-sol', 'GPT-6.2-SOL']
+    const entries = withDefaultModelPricing(original, candidates, [])
+
+    expect(entries).toHaveLength(2)
+    expect(entries[0]).toBe(custom)
+    expect(entries[0]).toMatchObject({ input_price: 0, output_price: 12 })
+    expect(entries[1].models).toEqual(['gpt-6.2-sol'])
+    expect(original).toEqual([custom])
+    expect(withDefaultModelPricing(entries, candidates, [])).toEqual(entries)
+  })
+
+  it('does not restore removed models when they remain in the account allowlist', () => {
+    const entries = withDefaultModelPricing([], ['gpt-6.1-sol', 'gpt-6.2-sol'], ['GPT-6.1-SOL'])
+
+    expect(entries.map(entry => entry.models)).toEqual([['gpt-6.2-sol']])
+  })
+
+  it('keeps existing wildcard pricing without adding conflicting default entries', () => {
+    const wildcard = { ...createDefaultPricingFormEntry(['GPT-6.*']), input_price: 3 }
+    const entries = withDefaultModelPricing([wildcard], ['gpt-6.1-sol', 'gpt-6.2-sol', 'gpt-6-astra'], [])
+
+    expect(entries.map(entry => entry.models)).toEqual([['GPT-6.*'], ['gpt-6-astra']])
+    expect(entries[0]).toBe(wildcard)
+  })
+})
 
 describe('reasoning effort multipliers', () => {
   it('serializes independent overrides without altering their values', () => {

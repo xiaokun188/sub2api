@@ -33,6 +33,8 @@ const (
 	VisibleMethodSourceEasyPayAlipay  = "easypay_alipay"
 	VisibleMethodSourceOfficialWechat = "official_wxpay"
 	VisibleMethodSourceEasyPayWechat  = "easypay_wxpay"
+	VisibleMethodSourceAllinpayAlipay = "allinpay_alipay"
+	VisibleMethodSourceAllinpayWechat = "allinpay_wxpay"
 
 	wechatPaymentResumeTokenType = "wechat_payment_resume"
 
@@ -128,6 +130,44 @@ func NormalizeVisibleMethods(methods []string) []string {
 		if normalized == "" {
 			continue
 		}
+		if normalized == payment.TypeAllinpay {
+			// Allinpay is a provider key, not a user-facing payment method.
+			// Its supported types are selected per provider instance, while the
+			// global enabled-types setting exposes the Alipay/WeChat buttons.
+			for _, visibleMethod := range []string{payment.TypeAlipay, payment.TypeWxpay} {
+				if _, ok := seen[visibleMethod]; ok {
+					continue
+				}
+				seen[visibleMethod] = struct{}{}
+				out = append(out, visibleMethod)
+			}
+			continue
+		}
+		if _, ok := seen[normalized]; ok {
+			continue
+		}
+		seen[normalized] = struct{}{}
+		out = append(out, normalized)
+	}
+	return out
+}
+
+// NormalizeConfiguredPaymentTypes preserves provider keys for the admin
+// settings form while normalizing payment-method aliases. Public payment
+// configuration uses NormalizeVisibleMethods, where provider keys such as
+// allinpay expand to the user-facing methods they provide.
+func NormalizeConfiguredPaymentTypes(types []string) []string {
+	if len(types) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(types))
+	out := make([]string, 0, len(types))
+	for _, paymentType := range types {
+		paymentType = strings.TrimSpace(paymentType)
+		if paymentType == "" {
+			continue
+		}
+		normalized := NormalizeVisibleMethod(paymentType)
 		if _, ok := seen[normalized]; ok {
 			continue
 		}
@@ -156,6 +196,8 @@ func NormalizeVisibleMethodSource(method, source string) string {
 			return VisibleMethodSourceOfficialAlipay
 		case VisibleMethodSourceEasyPayAlipay, payment.TypeEasyPay:
 			return VisibleMethodSourceEasyPayAlipay
+		case VisibleMethodSourceAllinpayAlipay, payment.TypeAllinpay:
+			return VisibleMethodSourceAllinpayAlipay
 		}
 	case payment.TypeWxpay:
 		switch strings.TrimSpace(strings.ToLower(source)) {
@@ -163,6 +205,8 @@ func NormalizeVisibleMethodSource(method, source string) string {
 			return VisibleMethodSourceOfficialWechat
 		case VisibleMethodSourceEasyPayWechat, payment.TypeEasyPay:
 			return VisibleMethodSourceEasyPayWechat
+		case VisibleMethodSourceAllinpayWechat, payment.TypeAllinpay:
+			return VisibleMethodSourceAllinpayWechat
 		}
 	}
 	return ""
@@ -178,6 +222,10 @@ func VisibleMethodProviderKeyForSource(method, source string) (string, bool) {
 		return payment.TypeWxpay, NormalizeVisibleMethod(method) == payment.TypeWxpay
 	case VisibleMethodSourceEasyPayWechat:
 		return payment.TypeEasyPay, NormalizeVisibleMethod(method) == payment.TypeWxpay
+	case VisibleMethodSourceAllinpayAlipay:
+		return payment.TypeAllinpay, NormalizeVisibleMethod(method) == payment.TypeAlipay
+	case VisibleMethodSourceAllinpayWechat:
+		return payment.TypeAllinpay, NormalizeVisibleMethod(method) == payment.TypeWxpay
 	default:
 		return "", false
 	}

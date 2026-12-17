@@ -41,6 +41,14 @@ func RegisterAuthRoutes(
 		auth.POST("/login/2fa", rateLimiter.LimitWithOptions("auth-login-2fa", 20, time.Minute, middleware.RateLimitOptions{
 			FailureMode: middleware.RateLimitFailClose,
 		}), h.Auth.Login2FA)
+		browserSession := auth.Group("/browser-session")
+		browserSession.POST("/login", rateLimiter.LimitWithOptions("auth-browser-session-login", 20, time.Minute, middleware.RateLimitOptions{
+			FailureMode: middleware.RateLimitFailClose,
+		}), h.Auth.BrowserSessionLogin)
+		browserSession.POST("/refresh", rateLimiter.LimitWithOptions("auth-browser-session-refresh", 30, time.Minute, middleware.RateLimitOptions{
+			FailureMode: middleware.RateLimitFailClose,
+		}), h.Auth.BrowserSessionRefresh)
+		browserSession.POST("/logout", h.Auth.BrowserSessionLogout)
 		auth.POST("/passkey/login/begin", rateLimiter.LimitWithOptions("passkey-login-begin", 20, time.Minute, middleware.RateLimitOptions{
 			FailureMode: middleware.RateLimitFailClose,
 		}), h.Passkey.BeginLogin)

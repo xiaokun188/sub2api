@@ -50,6 +50,38 @@ func TestAPIKeyAuthRejectsOversizedCredentialsBeforeLookup(t *testing.T) {
 	require.Zero(t, calls.Load())
 }
 
+func TestAPIKeyHeadersAllowMatchingCanvasEmbedTokenDuplicate(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	token := service.CanvasEmbedTokenPrefix + strings.Repeat("x", service.MaxAPIKeyCredentialBytes)
+	require.Greater(t, len(token), service.MaxAPIKeyCredentialBytes)
+
+	for _, tc := range []struct {
+		name          string
+		authorization string
+		apiKey        string
+		wantTooLarge  bool
+	}{
+		{name: "matching duplicate", authorization: "Bearer " + token, apiKey: token},
+		{name: "bearer only", authorization: "Bearer " + token},
+		{name: "different duplicate", authorization: "Bearer " + token, apiKey: token + "x", wantTooLarge: true},
+		{name: "duplicate without bearer", apiKey: token, wantTooLarge: true},
+		{name: "oversized grant duplicate", authorization: "Bearer " + token + strings.Repeat("x", service.MaxCanvasEmbedTokenBytes), apiKey: token + strings.Repeat("x", service.MaxCanvasEmbedTokenBytes), wantTooLarge: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(w)
+			c.Request = httptest.NewRequest(http.MethodPost, "/v1/images/generations", nil)
+			if tc.authorization != "" {
+				c.Request.Header.Set("Authorization", tc.authorization)
+			}
+			if tc.apiKey != "" {
+				c.Request.Header.Set("x-api-key", tc.apiKey)
+			}
+			require.Equal(t, tc.wantTooLarge, apiKeyHeadersTooLarge(c))
+		})
+	}
+}
+
 func TestAPIKeyAuthLookupFailureWhenClientGoneReturns499(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	cfg := &config.Config{RunMode: config.RunModeSimple}

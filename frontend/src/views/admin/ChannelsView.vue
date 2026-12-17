@@ -591,7 +591,7 @@
           <button
             type="submit"
             form="channel-form"
-            :disabled="submitting"
+            :disabled="submitting || pricingCandidatesLoading"
             class="btn btn-primary"
           >
             {{ submitting
@@ -627,7 +627,7 @@ import { extractApiErrorMessage } from '@/utils/apiError'
 import { adminAPI } from '@/api/admin'
 import type { Channel, ChannelModelPricing, CreateChannelRequest, UpdateChannelRequest, AccountStatsPricingRule } from '@/api/admin/channels'
 import type { PricingFormEntry } from '@/components/admin/channel/types'
-import { apiIntervalsToForm, apiTimePricingToForm, createDefaultTimePricingForm, findModelConflict, formIntervalsToAPI, formReasoningEffortMultipliersToAPI, formTimePricingToAPI, isValidPositiveMultiplier, mTokToPerToken, perTokenToMTok, validateIntervals, validateReasoningEffortMultipliers, validateTimePricing } from '@/components/admin/channel/types'
+import { apiIntervalsToForm, apiTimePricingToForm, createDefaultTimePricingForm, findModelConflict, formIntervalsToAPI, formReasoningEffortMultipliersToAPI, formTimePricingToAPI, isValidPositiveMultiplier, mTokToPerToken, perTokenToMTok, validateIntervals, validateReasoningEffortMultipliers, validateTimePricing, withDefaultModelPricing } from '@/components/admin/channel/types'
 import type { AdminGroup, GroupPlatform } from '@/types'
 import type { Column } from '@/components/common/types'
 import { platformTextClass, platformBadgeLightClass, platformLabel as catalogPlatformLabel } from '@/utils/platformColors'
@@ -772,6 +772,10 @@ const form = reactive({
   platforms: [] as PlatformSection[],
   apply_pricing_to_account_stats: false,
 })
+
+const pricingCandidatesLoading = computed(() => form.platforms.some(
+  section => section.enabled && pricingModelsLoading.value[section.platform]
+))
 
 let abortController: AbortController | null = null
 
@@ -1102,8 +1106,13 @@ function formToAPI(): { group_ids: number[], model_pricing: ChannelModelPricing[
       model_mapping[section.platform] = { ...section.model_mapping }
     }
 
-    // Model pricing with platform tag
-    for (const entry of section.model_pricing) {
+    // Save default models too, so channel restrictions recognize them.
+    const entries = withDefaultModelPricing(
+      section.model_pricing,
+      pricingModelCandidates.value[section.platform] || [],
+      section.excluded_model_pricing_models,
+    )
+    for (const entry of entries) {
       if (entry.models.length === 0) continue
       model_pricing.push({
         platform: section.platform,
@@ -1471,7 +1480,7 @@ function closeDialog() {
 }
 
 async function handleSubmit() {
-  if (submitting.value) return
+  if (submitting.value || pricingCandidatesLoading.value) return
   if (!form.name.trim()) {
     appStore.showError(t('admin.channels.nameRequired', 'Please enter a channel name'))
     return

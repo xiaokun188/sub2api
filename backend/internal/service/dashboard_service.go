@@ -408,6 +408,81 @@ func (s *DashboardService) GetUserSpendingRanking(ctx context.Context, startTime
 	return ranking, nil
 }
 
+func (s *DashboardService) GetLedgerSummary(ctx context.Context, startTime, endTime time.Time) (*usagestats.LedgerSummary, error) {
+	type ledgerRepo interface {
+		GetLedgerSummary(context.Context, time.Time, time.Time) (*usagestats.LedgerSummary, error)
+	}
+	repo, ok := s.usageRepo.(ledgerRepo)
+	if !ok {
+		return nil, errors.New("usage repository does not support ledger summary")
+	}
+	result, err := repo.GetLedgerSummary(ctx, startTime, endTime)
+	if err != nil {
+		return nil, fmt.Errorf("get ledger summary: %w", err)
+	}
+	return result, nil
+}
+
+func (s *DashboardService) GetLedgerTrend(ctx context.Context, startTime, endTime time.Time, granularity, timezone string) ([]usagestats.LedgerTrendPoint, error) {
+	type ledgerRepo interface {
+		GetLedgerTrend(context.Context, time.Time, time.Time, string, string) ([]usagestats.LedgerTrendPoint, error)
+	}
+	repo, ok := s.usageRepo.(ledgerRepo)
+	if !ok {
+		return nil, errors.New("usage repository does not support ledger trend")
+	}
+	result, err := repo.GetLedgerTrend(ctx, startTime, endTime, granularity, timezone)
+	if err != nil {
+		return nil, fmt.Errorf("get ledger trend: %w", err)
+	}
+	return result, nil
+}
+
+func (s *DashboardService) GetModelLedgerStats(ctx context.Context, startTime, endTime time.Time, modelSource, sortBy string, limit int) ([]usagestats.ModelLedgerStat, error) {
+	type ledgerRepo interface {
+		GetModelLedgerStats(context.Context, time.Time, time.Time, string, string, int) ([]usagestats.ModelLedgerStat, error)
+	}
+	repo, ok := s.usageRepo.(ledgerRepo)
+	if !ok {
+		return nil, errors.New("usage repository does not support model ledger stats")
+	}
+	result, err := repo.GetModelLedgerStats(ctx, startTime, endTime, modelSource, sortBy, limit)
+	if err != nil {
+		return nil, fmt.Errorf("get model ledger stats: %w", err)
+	}
+	return result, nil
+}
+
+func (s *DashboardService) GetUserLedgerStats(ctx context.Context, startTime, endTime time.Time, sortBy string, limit int) ([]usagestats.UserLedgerStat, error) {
+	type ledgerRepo interface {
+		GetUserLedgerStats(context.Context, time.Time, time.Time, string, int) ([]usagestats.UserLedgerStat, error)
+	}
+	repo, ok := s.usageRepo.(ledgerRepo)
+	if !ok {
+		return nil, errors.New("usage repository does not support user ledger stats")
+	}
+	result, err := repo.GetUserLedgerStats(ctx, startTime, endTime, sortBy, limit)
+	if err != nil {
+		return nil, fmt.Errorf("get user ledger stats: %w", err)
+	}
+	return result, nil
+}
+
+func (s *DashboardService) GetUserModelLedgerStats(ctx context.Context, startTime, endTime time.Time, modelSource string, limit int, userID *int64) ([]usagestats.UserModelLedgerStat, error) {
+	type ledgerRepo interface {
+		GetUserModelLedgerStats(context.Context, time.Time, time.Time, string, int, *int64) ([]usagestats.UserModelLedgerStat, error)
+	}
+	repo, ok := s.usageRepo.(ledgerRepo)
+	if !ok {
+		return nil, errors.New("usage repository does not support user model ledger stats")
+	}
+	result, err := repo.GetUserModelLedgerStats(ctx, startTime, endTime, modelSource, limit, userID)
+	if err != nil {
+		return nil, fmt.Errorf("get user model ledger stats: %w", err)
+	}
+	return result, nil
+}
+
 func (s *DashboardService) GetUserBreakdownStats(ctx context.Context, startTime, endTime time.Time, dim usagestats.UserBreakdownDimension, limit int) ([]usagestats.UserBreakdownItem, error) {
 	stats, err := s.usageRepo.GetUserBreakdownStats(ctx, startTime, endTime, dim, limit)
 	if err != nil {

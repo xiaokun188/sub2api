@@ -21,6 +21,10 @@ import (
 
 // OpenAIRecordUsageInput input for recording usage
 type OpenAIRecordUsageInput struct {
+	// Media video tasks can settle a previously reserved balance using the
+	// submission-time price snapshot. Other usage paths leave these unset.
+	CostOverride       *CostBreakdown
+	BalancePrepaid     bool
 	Result             *OpenAIForwardResult
 	APIKey             *APIKey
 	User               *User
@@ -276,6 +280,10 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		).Warn("openai_usage.pricing_missing_record_zero_cost", zap.Error(err))
 		cost = &CostBreakdown{BillingMode: string(BillingModeToken)}
 	}
+	if input.CostOverride != nil {
+		copy := *input.CostOverride
+		cost = &copy
+	}
 	// response_model：按上游成功响应自报的模型计费（渠道显式开启才生效）。
 	// 采纳条件见 responseModelBillingDeclaration + hasIdentifiedOpenAIResponsePricing
 	// + responseModelBillingAdoptable。任一条件不满足都静默回落基线，即开启本模式前的
@@ -310,7 +318,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	// Free Fast changes only the customer charge. Keep priority TotalCost and
 	// service_tier for upstream accounting, but evaluate ActualCost once more at
 	// the Standard tier using the same channel, peak, and long-context policy.
-	if groupBillsOpenAIFastAtStandard(apiKey, billingAccount, serviceTier) {
+	if input.CostOverride == nil && groupBillsOpenAIFastAtStandard(apiKey, billingAccount, serviceTier) {
 		standardCost, standardErr := s.calculateOpenAIRecordUsageCost(
 			ctx,
 			result,
@@ -428,7 +436,13 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		usageLog.VideoCount = result.VideoCount
 		usageLog.VideoResolution = optionalTrimmedStringPtr(NormalizeVideoBillingResolutionOrDefault(result.VideoResolution))
 		videoDurationSeconds := NormalizeVideoBillingDurationSecondsOrDefault(result.VideoDurationSeconds)
+		if result.ExactVideoDuration && result.VideoDurationSeconds > 0 {
+			videoDurationSeconds = result.VideoDurationSeconds
+		}
 		usageLog.VideoDurationSeconds = &videoDurationSeconds
+		if cost != nil && cost.VideoBilledSeconds > 0 {
+			usageLog.VideoBilledSeconds = &cost.VideoBilledSeconds
+		}
 	}
 	if cost != nil {
 		usageLog.InputCost = cost.InputCost
@@ -519,6 +533,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	}
 
 	_, billingErr := applyUsageBilling(ctx, requestID, usageLog, &postUsageBillingParams{
+		BalancePrepaid:             input.BalancePrepaid,
 		Cost:                       cost,
 		User:                       user,
 		APIKey:                     apiKey,
@@ -533,6 +548,11 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 	}, s.billingDeps(), s.usageBillingRepo)
 
 	if billingErr != nil {
+		// Durable media tasks retry billing with the same task ID; inserting a
+		// zero-cost row here could mask a later successful settlement.
+		if input.CostOverride != nil {
+			return billingErr
+		}
 		usageLog.ActualCost = 0
 		writeUsageLogBestEffort(ctx, s.usageLogRepo, usageLog, "service.openai_gateway")
 		return billingErr
@@ -850,6 +870,7 @@ func (s *OpenAIGatewayService) calculateOpenAIVideoCost(
 			ReasoningEffort: optionalStringValue(result.ReasoningEffort),
 		})
 		if err == nil {
+			cost.VideoBilledSeconds = videoCount * durationSeconds
 			return cost
 		}
 	}
@@ -887,6 +908,9 @@ func (s *OpenAIGatewayService) calculateOpenAIVideoCost(
 		})
 		if err == nil {
 			cost.BillingMode = string(BillingModeVideo)
+			if resolved.Mode == BillingModeVideo {
+				cost.VideoBilledSeconds = videoCount * durationSeconds
+			}
 			return cost
 		}
 		logger.LegacyPrintf("service.openai_gateway", "Calculate video channel cost failed: %v", err)

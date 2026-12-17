@@ -57,6 +57,7 @@ type PaymentConfig struct {
 	OrderTimeoutMin           int      `json:"order_timeout_minutes"`
 	MaxPendingOrders          int      `json:"max_pending_orders"`
 	EnabledTypes              []string `json:"enabled_payment_types"`
+	ConfiguredTypes           []string `json:"-"`
 	BalanceDisabled           bool     `json:"balance_disabled"`
 	BalanceRechargeMultiplier float64  `json:"balance_recharge_multiplier"`
 	// SubscriptionUSDToCNYRate 为 0 时订阅换算关闭（兼容存量行为）。
@@ -294,6 +295,7 @@ func (s *PaymentConfigService) parsePaymentConfig(vals map[string]string) *Payme
 				types = append(types, t)
 			}
 		}
+		cfg.ConfiguredTypes = NormalizeConfiguredPaymentTypes(types)
 		cfg.EnabledTypes = NormalizeVisibleMethods(types)
 	}
 	return cfg
@@ -566,7 +568,7 @@ func pcParseInt(s string, defaultVal int) int {
 }
 
 func buildVisibleMethodSourceAvailability(instances []*dbent.PaymentProviderInstance) map[string]bool {
-	available := make(map[string]bool, 4)
+	available := make(map[string]bool, 6)
 	for _, inst := range instances {
 		switch inst.ProviderKey {
 		case payment.TypeAlipay:
@@ -584,6 +586,15 @@ func buildVisibleMethodSourceAvailability(instances []*dbent.PaymentProviderInst
 					available[VisibleMethodSourceEasyPayAlipay] = true
 				case payment.TypeWxpay:
 					available[VisibleMethodSourceEasyPayWechat] = true
+				}
+			}
+		case payment.TypeAllinpay:
+			for _, supportedType := range splitTypes(inst.SupportedTypes) {
+				switch NormalizeVisibleMethod(supportedType) {
+				case payment.TypeAlipay:
+					available[VisibleMethodSourceAllinpayAlipay] = true
+				case payment.TypeWxpay:
+					available[VisibleMethodSourceAllinpayWechat] = true
 				}
 			}
 		}

@@ -227,7 +227,7 @@ export default {
         pricingEntry: '定价配置',
         noModels: '未添加模型',
         priced: '已定价',
-        unpriced: '默认',
+        unpriced: '默认定价',
         addCustomModel: '添加自定义模型',
         selectModelToPrice: '选择左侧模型以设置价格',
         noModelCandidates: '分组账号未保存白名单模型',

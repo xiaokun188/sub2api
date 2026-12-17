@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
@@ -1313,6 +1315,14 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 					return
 				}
 			}
+			if item.InfiniteCanvas {
+				u, err := url.Parse(urlTrimmed)
+				if err != nil || strings.HasPrefix(urlTrimmed, "md:") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || (u.Scheme != "https" && !(u.Scheme == "http" && (strings.EqualFold(u.Hostname(), "localhost") || net.ParseIP(u.Hostname()) != nil && net.ParseIP(u.Hostname()).IsLoopback()))) {
+					response.BadRequest(c, "Infinite Canvas URL must be HTTPS (HTTP is allowed only for localhost development) and cannot include credentials or query parameters")
+					return
+				}
+				items[i].HideOpenButton = true
+			}
 			if item.Visibility != "user" && item.Visibility != "admin" {
 				response.BadRequest(c, "Custom menu item visibility must be 'user' or 'admin'")
 				return
@@ -2416,7 +2426,7 @@ func (h *SettingHandler) UpdateSettings(c *gin.Context) {
 		PaymentDailyLimit:                                      updatedPaymentCfg.DailyLimit,
 		PaymentOrderTimeoutMin:                                 updatedPaymentCfg.OrderTimeoutMin,
 		PaymentMaxPendingOrders:                                updatedPaymentCfg.MaxPendingOrders,
-		PaymentEnabledTypes:                                    updatedPaymentCfg.EnabledTypes,
+		PaymentEnabledTypes:                                    updatedPaymentCfg.ConfiguredTypes,
 		PaymentBalanceDisabled:                                 updatedPaymentCfg.BalanceDisabled,
 		PaymentBalanceRechargeMultiplier:                       updatedPaymentCfg.BalanceRechargeMultiplier,
 		PaymentSubscriptionUSDToCNYRate:                        updatedPaymentCfg.SubscriptionUSDToCNYRate,

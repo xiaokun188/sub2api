@@ -77,6 +77,28 @@ export function createDefaultTimePricingForm(): TimePricingFormEntry {
   return { timezone: DEFAULT_TIME_PRICING_TIMEZONE, weekdays_only: false, periods: [] }
 }
 
+export function createDefaultPricingFormEntry(models: string[]): PricingFormEntry {
+  return {
+    models,
+    billing_mode: 'token',
+    input_price: null,
+    output_price: null,
+    cache_write_price: null,
+    cache_write_1h_price: null,
+    cache_write_12h_price: null,
+    cache_read_price: null,
+    fast_multiplier: null,
+    flex_multiplier: null,
+    ultrafast_multiplier: null,
+    reasoning_effort_multipliers: null,
+    image_input_price: null,
+    image_output_price: null,
+    per_request_price: null,
+    intervals: [],
+    time_pricing: createDefaultTimePricingForm(),
+  }
+}
+
 export function apiTimePricingToForm(value: ChannelTimePricing | null | undefined): TimePricingFormEntry {
   if (!value) return createDefaultTimePricingForm()
   return {
@@ -300,6 +322,26 @@ export function findModelConflict(models: string[]): [string, string] | null {
     }
   }
   return null
+}
+
+/** Persist untouched model candidates as entries that inherit the system price. */
+export function withDefaultModelPricing(
+  entries: PricingFormEntry[],
+  modelCandidates: string[],
+  excludedModels: string[],
+): PricingFormEntry[] {
+  const result = [...entries]
+  const patterns = entries.flatMap(entry => entry.models).map(toModelPattern)
+  const excluded = new Set(excludedModels.map(model => model.toLowerCase()))
+  for (const model of modelCandidates) {
+    if (excluded.has(model.toLowerCase())) continue
+    const pattern = toModelPattern(model)
+    // Existing exact or wildcard rules retain their prices and billing mode.
+    if (patterns.some(existing => patternsConflict(existing, pattern))) continue
+    result.push(createDefaultPricingFormEntry([model]))
+    patterns.push(pattern)
+  }
+  return result
 }
 
 // ── 区间校验 ──────────────────────────────────────────────

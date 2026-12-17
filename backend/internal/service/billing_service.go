@@ -218,6 +218,7 @@ type CostBreakdown struct {
 	ActualCost                float64 // 应用倍率后的实际费用
 	BillingMode               string  // 计费模式（"token"/"per_request"/"image"），由 CalculateCostUnified 填充
 	LongContextBillingApplied bool
+	VideoBilledSeconds        int // Total seconds actually used to calculate the charge.
 }
 
 func applyCostBreakdownMultiplier(cost *CostBreakdown, multiplier float64) {
@@ -2495,9 +2496,10 @@ func (s *BillingService) CalculateVideoCost(model string, resolution string, vid
 	actualCost := totalCost * rateMultiplier
 
 	return &CostBreakdown{
-		TotalCost:   totalCost,
-		ActualCost:  actualCost,
-		BillingMode: string(BillingModeVideo),
+		TotalCost:          totalCost,
+		ActualCost:         actualCost,
+		BillingMode:        string(BillingModeVideo),
+		VideoBilledSeconds: durationSeconds * videoCount,
 	}
 }
 

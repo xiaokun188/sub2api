@@ -285,6 +285,11 @@ func VideoDurationSeconds(v int) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldEQ(FieldVideoDurationSeconds, v))
 }
 
+// VideoBilledSeconds applies equality check predicate on the "video_billed_seconds" field. It's identical to VideoBilledSecondsEQ.
+func VideoBilledSeconds(v int) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldVideoBilledSeconds, v))
+}
+
 // CacheTTLOverridden applies equality check predicate on the "cache_ttl_overridden" field. It's identical to CacheTTLOverriddenEQ.
 func CacheTTLOverridden(v bool) predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldEQ(FieldCacheTTLOverridden, v))
@@ -2538,6 +2543,56 @@ func VideoDurationSecondsIsNil() predicate.UsageLog {
 // VideoDurationSecondsNotNil applies the NotNil predicate on the "video_duration_seconds" field.
 func VideoDurationSecondsNotNil() predicate.UsageLog {
 	return predicate.UsageLog(sql.FieldNotNull(FieldVideoDurationSeconds))
+}
+
+// VideoBilledSecondsEQ applies the EQ predicate on the "video_billed_seconds" field.
+func VideoBilledSecondsEQ(v int) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldEQ(FieldVideoBilledSeconds, v))
+}
+
+// VideoBilledSecondsNEQ applies the NEQ predicate on the "video_billed_seconds" field.
+func VideoBilledSecondsNEQ(v int) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNEQ(FieldVideoBilledSeconds, v))
+}
+
+// VideoBilledSecondsIn applies the In predicate on the "video_billed_seconds" field.
+func VideoBilledSecondsIn(vs ...int) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIn(FieldVideoBilledSeconds, vs...))
+}
+
+// VideoBilledSecondsNotIn applies the NotIn predicate on the "video_billed_seconds" field.
+func VideoBilledSecondsNotIn(vs ...int) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotIn(FieldVideoBilledSeconds, vs...))
+}
+
+// VideoBilledSecondsGT applies the GT predicate on the "video_billed_seconds" field.
+func VideoBilledSecondsGT(v int) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGT(FieldVideoBilledSeconds, v))
+}
+
+// VideoBilledSecondsGTE applies the GTE predicate on the "video_billed_seconds" field.
+func VideoBilledSecondsGTE(v int) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldGTE(FieldVideoBilledSeconds, v))
+}
+
+// VideoBilledSecondsLT applies the LT predicate on the "video_billed_seconds" field.
+func VideoBilledSecondsLT(v int) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLT(FieldVideoBilledSeconds, v))
+}
+
+// VideoBilledSecondsLTE applies the LTE predicate on the "video_billed_seconds" field.
+func VideoBilledSecondsLTE(v int) predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldLTE(FieldVideoBilledSeconds, v))
+}
+
+// VideoBilledSecondsIsNil applies the IsNil predicate on the "video_billed_seconds" field.
+func VideoBilledSecondsIsNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldIsNull(FieldVideoBilledSeconds))
+}
+
+// VideoBilledSecondsNotNil applies the NotNil predicate on the "video_billed_seconds" field.
+func VideoBilledSecondsNotNil() predicate.UsageLog {
+	return predicate.UsageLog(sql.FieldNotNull(FieldVideoBilledSeconds))
 }
 
 // CacheTTLOverriddenEQ applies the EQ predicate on the "cache_ttl_overridden" field.

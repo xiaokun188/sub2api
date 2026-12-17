@@ -19,9 +19,9 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-func TestCompatibleImagesGeminiModels(t *testing.T) {
+func TestCompatibleImagesModelValidation(t *testing.T) {
 	gin.SetMode(gin.TestMode)
-	for _, model := range []string{"gemini-2.5-flash-image", "gemini-2.5-flash-image-preview", "gemini-3-pro-image", "gemini-3.1-flash-image"} {
+	for _, model := range []string{"gemini-2.5-flash-image", "gemini-2.5-flash-image-preview", "gemini-3-pro-image", "gemini-3.1-flash-image", "qwen-image-3.0"} {
 		t.Run(model, func(t *testing.T) {
 			body := []byte(fmt.Sprintf(`{"model":%q,"prompt":"draw"}`, model))
 			c, _ := gin.CreateTestContext(httptest.NewRecorder())
@@ -35,13 +35,56 @@ func TestCompatibleImagesGeminiModels(t *testing.T) {
 			require.False(t, isOpenAIImageGenerationModel(model), "compatible image IDs must not enter native Responses normalization")
 		})
 	}
-	for _, model := range []string{"gemini-2.5-pro", "gemini-2.5-flash", "gemini-3-pro-imageless", "unknown-image", "gpt-5.5"} {
+	for _, model := range []string{"gemini-2.5-pro", "gemini-2.5-flash", "gemini-3-pro-imageless", "unknown-image", "gpt-5.5", "qwen-plus", "qwen-image-3.0-unknown"} {
 		t.Run("reject_"+model, func(t *testing.T) {
 			body := []byte(fmt.Sprintf(`{"model":%q,"prompt":"draw"}`, model))
 			c, _ := gin.CreateTestContext(httptest.NewRecorder())
 			c.Request = httptest.NewRequest(http.MethodPost, openAIImagesGenerationsEndpoint, bytes.NewReader(body))
 			_, err := (&OpenAIGatewayService{}).ParseOpenAIImagesRequest(c, body)
 			require.ErrorContains(t, err, "images endpoint requires an image model")
+		})
+	}
+}
+
+func TestCompatibleImagesForwardQwenDashScope(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	const model = "qwen-image-3.0"
+	body := []byte(`{"model":"gpt-image-2","prompt":"draw","size":"2048*2048","response_format":"url"}`)
+	account := &Account{Platform: PlatformOpenAI, Type: AccountTypeAPIKey, Credentials: map[string]any{
+		"api_key":         "image-key",
+		"base_url":        "https://compatible.example",
+		"media_protocols": map[string]any{model: MediaProtocolDashScopeImage},
+	}}
+	for _, priced := range []bool{false, true} {
+		t.Run(fmt.Sprintf("priced=%t", priced), func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			c, _ := gin.CreateTestContext(rec)
+			c.Request = httptest.NewRequest(http.MethodPost, openAIImagesGenerationsEndpoint, bytes.NewReader(body))
+			c.Request.Header.Set("Content-Type", "application/json")
+			upstream := &httpUpstreamRecorder{resp: &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/json"}}, Body: io.NopCloser(strings.NewReader(`{"output":{"choices":[{"message":{"content":[{"image":"https://images.example/item.png"}]}}]}}`))}}
+			svc := &OpenAIGatewayService{cfg: &config.Config{}, httpUpstream: upstream}
+			parsed, err := svc.ParseOpenAIImagesRequest(c, body)
+			require.NoError(t, err)
+			require.Equal(t, OpenAIImagesCapabilityAPIKey, parsed.RequiredCapabilityForModel(model))
+			if priced {
+				price := 0.1
+				c.Set("api_key", &APIKey{Group: &Group{ImageCountBilling: true, ImagePrice2K: &price}})
+			}
+			result, err := svc.ForwardImages(c.Request.Context(), c, account, body, parsed, model)
+			if !priced {
+				require.ErrorAs(t, err, new(*GrokMediaInputValidationError))
+				require.ErrorContains(t, err, "configure per-image pricing")
+				require.Empty(t, upstream.requests)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, model, result.UpstreamModel)
+			require.Equal(t, 1, result.ImageCount)
+			require.Len(t, upstream.requests, 1)
+			require.Equal(t, "https://compatible.example"+dashScopeImagePath, upstream.lastReq.URL.String())
+			require.Equal(t, model, gjson.GetBytes(upstream.lastBody, "model").String())
+			require.Equal(t, "2048*2048", gjson.GetBytes(upstream.lastBody, "parameters.size").String())
+			require.Equal(t, "https://images.example/item.png", gjson.Get(rec.Body.String(), "data.0.url").String())
 		})
 	}
 }

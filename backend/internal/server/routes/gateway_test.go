@@ -2,6 +2,7 @@ package routes
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -302,7 +303,7 @@ func TestGatewayRoutesCompositeChatCompletionsWithGrokModelUsesOpenAIGateway(t *
 	}
 }
 
-func TestGatewayRoutesNonGrokVideosAreRejectedAtPlatformGate(t *testing.T) {
+func TestGatewayRoutesOpenAIRejectsUnsupportedGrokVideoOperations(t *testing.T) {
 	router := newGatewayRoutesTestRouter(service.PlatformOpenAI)
 
 	for _, tc := range []struct {
@@ -310,30 +311,10 @@ func TestGatewayRoutesNonGrokVideosAreRejectedAtPlatformGate(t *testing.T) {
 		path   string
 		body   string
 	}{
-		{http.MethodPost, "/v1/videos/generations", `{"model":"grok-imagine-video-1.5","prompt":"waves"}`},
-		{http.MethodPost, "/v1/videos", `{"model":"grok-imagine-video-1.5","prompt":"waves"}`},
-		{http.MethodPost, "/videos", `{"model":"grok-imagine-video-1.5","prompt":"waves"}`},
-		{http.MethodPost, "/videos/generations", `{"model":"grok-imagine-video-1.5","prompt":"waves"}`},
 		{http.MethodPost, "/v1/videos/edits", `{"model":"grok-imagine-video","prompt":"waves","video":{"url":"https://example.com/in.mp4"}}`},
 		{http.MethodPost, "/videos/edits", `{"model":"grok-imagine-video","prompt":"waves","video":{"url":"https://example.com/in.mp4"}}`},
 		{http.MethodPost, "/v1/videos/extensions", `{"model":"grok-imagine-video","prompt":"waves","video":{"url":"https://example.com/in.mp4"}}`},
 		{http.MethodPost, "/videos/extensions", `{"model":"grok-imagine-video","prompt":"waves","video":{"url":"https://example.com/in.mp4"}}`},
-		{http.MethodGet, "/v1/videos/request-123", ""},
-		{http.MethodGet, "/videos/request-123", ""},
-		{http.MethodGet, "/v1/videos/generations/request-123", ""},
-		{http.MethodGet, "/videos/generations/request-123", ""},
-		{http.MethodGet, "/v1/videos/edits/request-123", ""},
-		{http.MethodGet, "/videos/edits/request-123", ""},
-		{http.MethodGet, "/v1/videos/extensions/request-123", ""},
-		{http.MethodGet, "/videos/extensions/request-123", ""},
-		{http.MethodGet, "/v1/videos/request-123/content", ""},
-		{http.MethodGet, "/videos/request-123/content", ""},
-		{http.MethodGet, "/v1/videos/generations/request-123/content", ""},
-		{http.MethodGet, "/videos/generations/request-123/content", ""},
-		{http.MethodGet, "/v1/videos/edits/request-123/content", ""},
-		{http.MethodGet, "/videos/edits/request-123/content", ""},
-		{http.MethodGet, "/v1/videos/extensions/request-123/content", ""},
-		{http.MethodGet, "/videos/extensions/request-123/content", ""},
 	} {
 		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
 		req.Header.Set("Content-Type", "application/json")
@@ -343,6 +324,99 @@ func TestGatewayRoutesNonGrokVideosAreRejectedAtPlatformGate(t *testing.T) {
 		require.Equal(t, http.StatusNotFound, w.Code, "method=%s path=%s", tc.method, tc.path)
 		require.Contains(t, w.Body.String(), "Videos API is not supported for this platform")
 	}
+}
+
+func TestGatewayRoutesOpenAIVideosReachAuthenticatedHandler(t *testing.T) {
+	router := newGatewayRoutesTestRouter(service.PlatformOpenAI)
+	for _, tc := range []struct{ method, path, body string }{
+		{http.MethodPost, "/v1/videos", `{"model":"wan-video","prompt":"waves"}`},
+		{http.MethodPost, "/videos/generations", `{"model":"wan-video","prompt":"waves"}`},
+		{http.MethodGet, "/v1/videos/vid_sub2_123", ""},
+		{http.MethodGet, "/videos/vid_sub2_123/content", ""},
+	} {
+		req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		// This fixture deliberately sets no authenticated subject. A 401 shows
+		// that the media handler, rather than the old platform gate, ran.
+		require.Equal(t, http.StatusUnauthorized, w.Code, "method=%s path=%s", tc.method, tc.path)
+	}
+}
+
+func TestCanvasEmbedVideoRoutesReachRestrictedHandler(t *testing.T) {
+	for _, platform := range []string{service.PlatformOpenAI, service.PlatformComposite, service.PlatformGrok} {
+		router := newGatewayRoutesTestRouter(platform)
+		for _, tc := range []struct{ method, path, body string }{
+			{http.MethodPost, "/v1/videos", `{"model":"wan3.0-video","prompt":"waves"}`},
+			{http.MethodPost, "/videos/generations", `{"model":"wan3.0-video-prime","prompt":"waves"}`},
+			{http.MethodGet, "/v1/videos/vid_sub2_123", ""},
+			{http.MethodGet, "/v1/videos/vid_sub2_123/content", ""},
+		} {
+			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer s2ec1.fixture")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			// The test authentication stub supplies no subject; only MediaVideo rejects it here.
+			require.Equal(t, http.StatusUnauthorized, w.Code, "platform=%s path=%s", platform, tc.path)
+		}
+		for _, tc := range []struct{ path, body string }{
+			{"/v1/videos", `{"model":"grok-imagine-video-1.5","prompt":"waves"}`},
+			{"/videos/generations", `{"model":"gpt-image-2","prompt":"waves"}`},
+		} {
+			req := httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(tc.body))
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Authorization", "Bearer s2ec1.fixture")
+			w := httptest.NewRecorder()
+			router.ServeHTTP(w, req)
+			require.Equal(t, http.StatusForbidden, w.Code, "platform=%s path=%s", platform, tc.path)
+			require.Contains(t, w.Body.String(), "only support Wan 3.0/Prime")
+		}
+	}
+}
+
+func TestCanvasEmbedVideoModelGateChecksEveryCandidateAndRestoresBody(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	body := `{"model":"wan3.0-video","MODEL":"grok-imagine-video-1.5","prompt":"waves"}`
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(body))
+	c.Request.Header.Set("Content-Type", "application/json")
+	c.Request.Header.Set("Authorization", "Bearer s2ec1.fixture")
+
+	require.False(t, canvasEmbedVideoModelAllowed(c))
+	require.Equal(t, http.StatusForbidden, w.Code)
+	got, err := io.ReadAll(c.Request.Body)
+	require.NoError(t, err)
+	require.Equal(t, body, string(got), "the downstream parser must receive the inspected request body")
+}
+
+func TestCanvasEmbedVideoModelGatePrecedesCompositeModelRewrite(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	groupID := int64(1)
+	router.Use(gin.HandlerFunc(servermiddleware.APIKeyAuthMiddleware(func(c *gin.Context) {
+		c.Set(string(servermiddleware.ContextKeyAPIKey), &service.APIKey{
+			GroupID: &groupID,
+			Group:   &service.Group{ID: groupID, Platform: service.PlatformComposite},
+		})
+		c.Next()
+	})))
+	resolver := service.NewCompositeRouteResolver(compositeRouteRepoStub{routes: []service.CompositeModelRoute{{
+		GroupID: 1, PublicModel: "grok-imagine-video-1.5", MatchType: service.CompositeRouteMatchExact,
+		TargetPlatform: service.PlatformOpenAI, UpstreamModel: "wan3.0-video", Endpoint: service.CompositeRouteEndpointAny, Enabled: true,
+	}}})
+	router.Use(canvasEmbedVideoModelGate(), compositeTargetPlatformMiddleware(resolver))
+	router.POST("/v1/videos", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/videos", strings.NewReader(`{"model":"grok-imagine-video-1.5","prompt":"waves"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer s2ec1.fixture")
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	require.Equal(t, http.StatusForbidden, w.Code)
 }
 
 func TestGatewayRoutesCompositeVideoGenerationAllowed(t *testing.T) {

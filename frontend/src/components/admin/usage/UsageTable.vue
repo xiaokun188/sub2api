@@ -246,6 +246,22 @@
           </div>
         </template>
 
+        <template #cell-upstream_cost="{ row }">
+          <span data-testid="usage-upstream-cost" class="text-sm font-medium tabular-nums text-orange-600 dark:text-orange-400">
+            ${{ upstreamCost(row).toFixed(6) }}
+          </span>
+        </template>
+
+        <template #cell-profit="{ row }">
+          <span
+            data-testid="usage-profit"
+            class="text-sm font-medium tabular-nums"
+            :class="usageProfit(row) >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'"
+          >
+            ${{ usageProfit(row).toFixed(6) }}
+          </span>
+        </template>
+
         <!-- 合并首字/总耗时的健康度列：左侧色条上端随首字档、下端随总耗时档，中段(40%-60%)短渐变过渡，便于纵向扫视整体健康状况 -->
         <template #cell-latency="{ row }">
           <div class="flex items-stretch gap-2">
@@ -432,7 +448,28 @@
       }"
     >
       <div class="whitespace-nowrap rounded-lg border border-gray-700 bg-gray-900 px-3 py-2.5 text-xs text-white shadow-xl dark:border-gray-600 dark:bg-gray-800">
-        <div class="space-y-1.5">
+        <div v-if="showVideoCostDetails" class="space-y-1.5">
+          <div class="mb-1 text-xs font-semibold text-gray-300">{{ t('usage.costDetails') }}</div>
+          <template v-if="tooltipData && tooltipVideoBilledSeconds > 0">
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-gray-400">{{ t('usage.videoPricePerSecond') }}</span>
+              <span class="font-medium text-sky-300">${{ (tooltipData.total_cost / tooltipVideoBilledSeconds).toFixed(8) }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-gray-400">{{ t('usage.videoBilledDuration') }}</span>
+              <span class="font-medium text-white">{{ t('usage.videoBilledSeconds', { seconds: tooltipVideoBilledSeconds }) }}</span>
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <span class="text-gray-400">{{ t('usage.videoOriginalCost') }}</span>
+              <span class="font-medium text-white">${{ tooltipData.total_cost.toFixed(8) }}</span>
+            </div>
+          </template>
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-gray-400">{{ t('usage.videoAmountCharged') }}</span>
+            <span class="font-semibold text-green-400">${{ (tooltipData?.actual_cost ?? 0).toFixed(8) }}</span>
+          </div>
+        </div>
+        <div v-else class="space-y-1.5">
           <!-- Cost Breakdown -->
           <div class="mb-2 border-b border-gray-700 pb-1.5">
             <div class="text-xs font-semibold text-gray-300 mb-1">{{ t('usage.costDetails') }}</div>
@@ -580,6 +617,7 @@ import {
 } from '@/utils/latencyHealth'
 import {
   BILLING_MODE_TOKEN,
+  BILLING_MODE_VIDEO,
   getBillingModeLabel,
   getBillingModeBadgeClass,
   isImageUsage,
@@ -604,6 +642,15 @@ import {
 function accountBilled(row: { total_cost?: number | null; account_stats_cost?: number | null; account_rate_multiplier?: number | null }): number {
   const base = row.account_stats_cost != null ? row.account_stats_cost : (row.total_cost ?? 0)
   const result = base * (row.account_rate_multiplier ?? 1)
+  return Number.isNaN(result) ? 0 : result
+}
+
+function upstreamCost(row: AdminUsageLog): number {
+  return accountBilled(row)
+}
+
+function usageProfit(row: AdminUsageLog): number {
+  const result = (row.actual_cost ?? 0) - upstreamCost(row)
   return Number.isNaN(result) ? 0 : result
 }
 
@@ -723,6 +770,14 @@ const tooltipVisible = ref(false)
 const tooltipPosition = ref({ x: 0, y: 0 })
 const tooltipEl = ref<HTMLElement | null>(null)
 const tooltipData = ref<AdminUsageLog | null>(null)
+const tooltipVideoBilledSeconds = computed(() => {
+  const seconds = tooltipData.value?.video_billed_seconds ?? 0
+  return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : 0
+})
+const showVideoCostDetails = computed(() =>
+  tooltipVideoBilledSeconds.value > 0 || tooltipData.value?.billing_mode === BILLING_MODE_VIDEO ||
+  ((tooltipData.value?.video_count ?? 0) > 0 && !tooltipData.value?.billing_mode)
+)
 
 // Tooltip state - token
 const tokenTooltipVisible = ref(false)

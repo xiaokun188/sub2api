@@ -6867,7 +6867,21 @@
 
                   <label class="flex items-center gap-2 sm:col-span-2">
                     <input
+                      v-model="item.infinite_canvas"
+                      type="checkbox"
+                      data-testid="custom-menu-infinite-canvas"
+                    />
+                    <span class="text-sm text-gray-700 dark:text-gray-300">
+                      {{ t("admin.settings.customMenu.infiniteCanvas") }}
+                    </span>
+                  </label>
+                  <p v-if="item.infinite_canvas" class="sm:col-span-2 text-xs text-gray-500 dark:text-gray-400">
+                    {{ t("admin.settings.customMenu.infiniteCanvasHint") }}
+                  </p>
+                  <label class="flex items-center gap-2 sm:col-span-2">
+                    <input
                       v-model="item.hide_open_button"
+                      :disabled="item.infinite_canvas"
                       type="checkbox"
                       data-testid="custom-menu-hide-open-button"
                     />
@@ -6875,7 +6889,6 @@
                       {{ t("admin.settings.customMenu.hideOpenButton") }}
                     </span>
                   </label>
-
                   <!-- SVG Icon (full width) -->
                   <div class="sm:col-span-2">
                     <label
@@ -9831,6 +9844,7 @@ const form = reactive<SettingsForm>({
     visibility: "user" | "admin";
     sort_order: number;
     hide_open_button?: boolean;
+    infinite_canvas?: boolean;
   }>,
   custom_endpoints: [] as Array<{
     name: string;
@@ -10824,6 +10838,7 @@ function addMenuItem() {
     icon_svg: "",
     url: "",
     visibility: "user",
+    infinite_canvas: false,
     sort_order: form.custom_menu_items.length,
   });
 }
@@ -12545,6 +12560,7 @@ const allPaymentTypes = computed(() => [
   { value: "wxpay", label: t("payment.methods.wxpay") },
   { value: "stripe", label: t("payment.methods.stripe") },
   { value: "airwallex", label: t("payment.methods.airwallex") },
+  { value: "allinpay", label: t("admin.settings.payment.providerAllinpay") },
 ]);
 
 function isPaymentTypeEnabled(type: string): boolean {
@@ -12602,6 +12618,7 @@ const providerKeyOptions = computed(() => [
   { value: "wxpay", label: t("admin.settings.payment.providerWxpay") },
   { value: "stripe", label: t("admin.settings.payment.providerStripe") },
   { value: "airwallex", label: t("admin.settings.payment.providerAirwallex") },
+  { value: "allinpay", label: t("admin.settings.payment.providerAllinpay") },
 ]);
 
 const enabledProviderKeyOptions = computed(() => {
@@ -12683,7 +12700,7 @@ function getProviderVisibleMethods(
         }
       });
     }
-  } else if (provider.provider_key === "easypay") {
+  } else if (provider.provider_key === "easypay" || provider.provider_key === "allinpay") {
     supportedTypes.forEach(addMethod);
   }
 

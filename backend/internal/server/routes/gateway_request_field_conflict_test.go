@@ -32,12 +32,15 @@ func TestGatewayRoutesRejectConflictingFieldsMountedOnEveryGatewayRoute(t *testi
 		"every chain that mounts groupModelAllowlist must mount rejectConflictingFields right after it")
 	require.GreaterOrEqual(t, len(followedByConflict), 6, "gateway, gemini, root aliases, codexDirect and both antigravity chains")
 
-	// 带合成路由改写的链：歧义拒绝必须在改写之前。
+	// 带合成路由改写的链：歧义拒绝必须在改写之前。允许中间加入
+	// 不改变 model 的校验中间件。
+	require.Less(t,
+		strings.Index(source, `gateway.Use(rejectConflictingFields)`),
+		strings.Index(source, `gateway.Use(compositeTarget)`),
+	)
 	for _, chain := range []string{
-		`gateway.Use(rejectConflictingFields)` + "\n\t" + `gateway.Use(compositeTarget)`,
 		`gemini.Use(rejectConflictingFields)` + "\n\t" + `gemini.Use(compositeGeminiTarget)`,
-		`groupModelAllowlist, rejectConflictingFields, compositeTarget, requireGroupAnthropic, handler)`,
-		`groupModelAllowlist, rejectConflictingFields, compositeTarget, requireGroupAnthropic)`,
+		`groupModelAllowlist, rejectConflictingFields, canvasEmbedVideoModelGate(), compositeTarget, requireGroupAnthropic, handler)`,
 	} {
 		require.Contains(t, source, chain)
 	}

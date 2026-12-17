@@ -847,6 +847,11 @@ func TestPaymentOrderQueryReferenceUsesOutTradeNoForOfficialProviders(t *testing
 	require.Equal(t, "sub2_out_trade_no", paymentOrderQueryReference(order, paymentFulfillmentTestProvider{
 		key: payment.TypeWxpay,
 	}))
+	order.PaymentType = payment.TypeAllinpay
+	order.PaymentTradeNo = "allinpay-platform-transaction"
+	require.Equal(t, "sub2_out_trade_no", paymentOrderQueryReference(order, paymentFulfillmentTestProvider{
+		key: payment.TypeAllinpay,
+	}))
 }
 
 func newPaymentOrderLifecycleTestClient(t *testing.T) *dbent.Client {

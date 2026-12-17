@@ -237,6 +237,34 @@ func (r *userRepository) GetByEmail(ctx context.Context, email string) (*service
 	return out, nil
 }
 
+func (r *userRepository) GetByUsername(ctx context.Context, username string) (*service.User, error) {
+	username = strings.TrimSpace(username)
+	if username == "" {
+		return nil, service.ErrUserNotFound
+	}
+	matches, err := r.client.User.Query().
+		Where(dbuser.UsernameEqualFold(username)).
+		Order(dbent.Asc(dbuser.FieldID)).
+		Limit(2).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(matches) != 1 {
+		return nil, service.ErrUserNotFound
+	}
+	m := matches[0]
+	out := userEntityToService(m)
+	groups, err := r.loadAllowedGroups(ctx, []int64{m.ID})
+	if err != nil {
+		return nil, err
+	}
+	if v, ok := groups[m.ID]; ok {
+		out.AllowedGroups = v
+	}
+	return out, nil
+}
+
 func (r *userRepository) Update(ctx context.Context, userIn *service.User, fields service.UserUpdateFields) error {
 	if userIn == nil {
 		return nil

@@ -38,6 +38,7 @@ export interface CallbackPaths {
 /** Maps provider key → available payment types. */
 export const PROVIDER_SUPPORTED_TYPES: Record<string, string[]> = {
   easypay: ['alipay', 'wxpay'],
+  allinpay: ['alipay', 'wxpay'],
   alipay: ['alipay'],
   wxpay: ['wxpay'],
   stripe: ['card', 'alipay', 'wxpay', 'link'],
@@ -110,6 +111,7 @@ export const WEBHOOK_PATHS: Record<string, string> = {
   wxpay: '/api/v1/payment/webhook/wxpay',
   stripe: '/api/v1/payment/webhook/stripe',
   airwallex: '/api/v1/payment/webhook/airwallex',
+  allinpay: '/api/v1/payment/webhook/allinpay',
 }
 
 export const RETURN_PATH = '/payment/result'
@@ -117,6 +119,7 @@ export const RETURN_PATH = '/payment/result'
 /** Fixed callback paths per provider — displayed as read-only after base URL. */
 export const PROVIDER_CALLBACK_PATHS: Record<string, CallbackPaths> = {
   easypay: { notifyUrl: WEBHOOK_PATHS.easypay, returnUrl: RETURN_PATH },
+  allinpay: { notifyUrl: WEBHOOK_PATHS.allinpay },
   alipay: { notifyUrl: WEBHOOK_PATHS.alipay, returnUrl: RETURN_PATH },
   wxpay: { notifyUrl: WEBHOOK_PATHS.wxpay },
   // stripe: 不需要回调 URL 配置，Webhook 单独配置。
@@ -165,6 +168,35 @@ export const PROVIDER_CONFIG_FIELDS: Record<string, ConfigFieldDef[]> = {
     { key: 'countryCode', label: '', sensitive: false, defaultValue: 'CN' },
     { key: 'currency', label: '', sensitive: false, defaultValue: 'CNY', hintKey: 'admin.settings.payment.field_paymentCurrencyHint', options: PAYMENT_CURRENCY_OPTIONS },
     { key: 'accountId', label: '', sensitive: false, optional: true, clearable: true, hintKey: 'admin.settings.payment.field_accountIdHint' },
+  ],
+  allinpay: [
+    { key: 'cusId', label: '', sensitive: false },
+    { key: 'appId', label: '', sensitive: false },
+    { key: 'orgId', label: '', sensitive: false, optional: true },
+    {
+      key: 'privateKey', label: '', sensitive: true,
+      hintKey: 'admin.settings.payment.field_allinpayPrivateKeyHint',
+    },
+    {
+      key: 'platformPublicKey', label: '', sensitive: true,
+      hintKey: 'admin.settings.payment.field_allinpayPlatformPublicKeyHint',
+    },
+    {
+      key: 'environment', label: '', sensitive: false, defaultValue: 'production',
+      hintKey: 'admin.settings.payment.field_allinpayEnvironmentHint',
+      options: [
+        { value: 'production', label: '生产环境 / Production' },
+        { value: 'test', label: '测试环境 / Test' },
+      ],
+    },
+    {
+      key: 'payTypeAlipay', label: '', sensitive: false, optional: true,
+      hintKey: 'admin.settings.payment.field_allinpayPayTypeHint',
+    },
+    {
+      key: 'payTypeWxpay', label: '', sensitive: false, optional: true,
+      hintKey: 'admin.settings.payment.field_allinpayPayTypeHint',
+    },
   ],
 }
 

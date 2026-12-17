@@ -637,6 +637,20 @@ func (_c *UsageLogCreate) SetNillableVideoDurationSeconds(v *int) *UsageLogCreat
 	return _c
 }
 
+// SetVideoBilledSeconds sets the "video_billed_seconds" field.
+func (_c *UsageLogCreate) SetVideoBilledSeconds(v int) *UsageLogCreate {
+	_c.mutation.SetVideoBilledSeconds(v)
+	return _c
+}
+
+// SetNillableVideoBilledSeconds sets the "video_billed_seconds" field if the given value is not nil.
+func (_c *UsageLogCreate) SetNillableVideoBilledSeconds(v *int) *UsageLogCreate {
+	if v != nil {
+		_c.SetVideoBilledSeconds(*v)
+	}
+	return _c
+}
+
 // SetCacheTTLOverridden sets the "cache_ttl_overridden" field.
 func (_c *UsageLogCreate) SetCacheTTLOverridden(v bool) *UsageLogCreate {
 	_c.mutation.SetCacheTTLOverridden(v)
@@ -1176,6 +1190,10 @@ func (_c *UsageLogCreate) createSpec() (*UsageLog, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.VideoDurationSeconds(); ok {
 		_spec.SetField(usagelog.FieldVideoDurationSeconds, field.TypeInt, value)
 		_node.VideoDurationSeconds = &value
+	}
+	if value, ok := _c.mutation.VideoBilledSeconds(); ok {
+		_spec.SetField(usagelog.FieldVideoBilledSeconds, field.TypeInt, value)
+		_node.VideoBilledSeconds = &value
 	}
 	if value, ok := _c.mutation.CacheTTLOverridden(); ok {
 		_spec.SetField(usagelog.FieldCacheTTLOverridden, field.TypeBool, value)
@@ -2153,6 +2171,30 @@ func (u *UsageLogUpsert) AddVideoDurationSeconds(v int) *UsageLogUpsert {
 // ClearVideoDurationSeconds clears the value of the "video_duration_seconds" field.
 func (u *UsageLogUpsert) ClearVideoDurationSeconds() *UsageLogUpsert {
 	u.SetNull(usagelog.FieldVideoDurationSeconds)
+	return u
+}
+
+// SetVideoBilledSeconds sets the "video_billed_seconds" field.
+func (u *UsageLogUpsert) SetVideoBilledSeconds(v int) *UsageLogUpsert {
+	u.Set(usagelog.FieldVideoBilledSeconds, v)
+	return u
+}
+
+// UpdateVideoBilledSeconds sets the "video_billed_seconds" field to the value that was provided on create.
+func (u *UsageLogUpsert) UpdateVideoBilledSeconds() *UsageLogUpsert {
+	u.SetExcluded(usagelog.FieldVideoBilledSeconds)
+	return u
+}
+
+// AddVideoBilledSeconds adds v to the "video_billed_seconds" field.
+func (u *UsageLogUpsert) AddVideoBilledSeconds(v int) *UsageLogUpsert {
+	u.Add(usagelog.FieldVideoBilledSeconds, v)
+	return u
+}
+
+// ClearVideoBilledSeconds clears the value of the "video_billed_seconds" field.
+func (u *UsageLogUpsert) ClearVideoBilledSeconds() *UsageLogUpsert {
+	u.SetNull(usagelog.FieldVideoBilledSeconds)
 	return u
 }
 
@@ -3183,6 +3225,34 @@ func (u *UsageLogUpsertOne) UpdateVideoDurationSeconds() *UsageLogUpsertOne {
 func (u *UsageLogUpsertOne) ClearVideoDurationSeconds() *UsageLogUpsertOne {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearVideoDurationSeconds()
+	})
+}
+
+// SetVideoBilledSeconds sets the "video_billed_seconds" field.
+func (u *UsageLogUpsertOne) SetVideoBilledSeconds(v int) *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetVideoBilledSeconds(v)
+	})
+}
+
+// AddVideoBilledSeconds adds v to the "video_billed_seconds" field.
+func (u *UsageLogUpsertOne) AddVideoBilledSeconds(v int) *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.AddVideoBilledSeconds(v)
+	})
+}
+
+// UpdateVideoBilledSeconds sets the "video_billed_seconds" field to the value that was provided on create.
+func (u *UsageLogUpsertOne) UpdateVideoBilledSeconds() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateVideoBilledSeconds()
+	})
+}
+
+// ClearVideoBilledSeconds clears the value of the "video_billed_seconds" field.
+func (u *UsageLogUpsertOne) ClearVideoBilledSeconds() *UsageLogUpsertOne {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.ClearVideoBilledSeconds()
 	})
 }
 
@@ -4381,6 +4451,34 @@ func (u *UsageLogUpsertBulk) UpdateVideoDurationSeconds() *UsageLogUpsertBulk {
 func (u *UsageLogUpsertBulk) ClearVideoDurationSeconds() *UsageLogUpsertBulk {
 	return u.Update(func(s *UsageLogUpsert) {
 		s.ClearVideoDurationSeconds()
+	})
+}
+
+// SetVideoBilledSeconds sets the "video_billed_seconds" field.
+func (u *UsageLogUpsertBulk) SetVideoBilledSeconds(v int) *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.SetVideoBilledSeconds(v)
+	})
+}
+
+// AddVideoBilledSeconds adds v to the "video_billed_seconds" field.
+func (u *UsageLogUpsertBulk) AddVideoBilledSeconds(v int) *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.AddVideoBilledSeconds(v)
+	})
+}
+
+// UpdateVideoBilledSeconds sets the "video_billed_seconds" field to the value that was provided on create.
+func (u *UsageLogUpsertBulk) UpdateVideoBilledSeconds() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.UpdateVideoBilledSeconds()
+	})
+}
+
+// ClearVideoBilledSeconds clears the value of the "video_billed_seconds" field.
+func (u *UsageLogUpsertBulk) ClearVideoBilledSeconds() *UsageLogUpsertBulk {
+	return u.Update(func(s *UsageLogUpsert) {
+		s.ClearVideoBilledSeconds()
 	})
 }
 

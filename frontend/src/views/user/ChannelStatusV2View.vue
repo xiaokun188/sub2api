@@ -108,47 +108,49 @@
             </button>
           </div>
 
-          <span class="mx-0.5 hidden h-5 w-px shrink-0 bg-gray-200 dark:bg-dark-700 sm:block" aria-hidden="true"></span>
+          <template v-if="isAdmin">
+            <span class="mx-0.5 hidden h-5 w-px shrink-0 bg-gray-200 dark:bg-dark-700 sm:block" aria-hidden="true"></span>
 
-          <FilterMultiSelect
-            v-model="filter.platforms"
-            compact
-            :label="t('channelMonitorV2.filters.platform')"
-            :all-label="t('channelMonitorV2.filters.allPlatforms')"
-            :options="platformOptions"
-          />
-          <FilterMultiSelect
-            v-model="selectedGroupIds"
-            compact
-            :label="t('channelMonitorV2.filters.group')"
-            :all-label="t('channelMonitorV2.filters.allGroups')"
-            :options="groupOptions"
-          />
-          <FilterMultiSelect
-            v-model="filter.models"
-            compact
-            :label="t('channelMonitorV2.filters.model')"
-            :all-label="t('channelMonitorV2.filters.allModels')"
-            :options="modelOptions"
-          />
-          <button
-            type="button"
-            class="btn btn-ghost btn-sm shrink-0 !px-2 !py-1 text-xs"
-            :disabled="!hasDimensionFilter"
-            :class="!hasDimensionFilter ? 'opacity-40' : ''"
-            @click="clearDimensions"
-          >
-            {{ t('channelMonitorV2.clearFilters') }}
-          </button>
+            <FilterMultiSelect
+              v-model="filter.platforms"
+              compact
+              :label="t('channelMonitorV2.filters.platform')"
+              :all-label="t('channelMonitorV2.filters.allPlatforms')"
+              :options="platformOptions"
+            />
+            <FilterMultiSelect
+              v-model="selectedGroupIds"
+              compact
+              :label="t('channelMonitorV2.filters.group')"
+              :all-label="t('channelMonitorV2.filters.allGroups')"
+              :options="groupOptions"
+            />
+            <FilterMultiSelect
+              v-model="filter.models"
+              compact
+              :label="t('channelMonitorV2.filters.model')"
+              :all-label="t('channelMonitorV2.filters.allModels')"
+              :options="modelOptions"
+            />
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm shrink-0 !px-2 !py-1 text-xs"
+              :disabled="!hasDimensionFilter"
+              :class="!hasDimensionFilter ? 'opacity-40' : ''"
+              @click="clearDimensions"
+            >
+              {{ t('channelMonitorV2.clearFilters') }}
+            </button>
 
-          <span class="mx-0.5 hidden h-5 w-px shrink-0 bg-gray-200 dark:bg-dark-700 md:block" aria-hidden="true"></span>
+            <span class="mx-0.5 hidden h-5 w-px shrink-0 bg-gray-200 dark:bg-dark-700 md:block" aria-hidden="true"></span>
 
-          <Select
-            v-model="matrixGroupBy"
-            :options="matrixGroupOptions"
-            :placeholder="t('channelMonitorV2.groupBy.label')"
-            class="monitor-toolbar-select w-[7.5rem] shrink-0 sm:w-[8.5rem]"
-          />
+            <Select
+              v-model="matrixGroupBy"
+              :options="matrixGroupOptions"
+              :placeholder="t('channelMonitorV2.groupBy.label')"
+              class="monitor-toolbar-select w-[7.5rem] shrink-0 sm:w-[8.5rem]"
+            />
+          </template>
 
           <div
             class="tabs inline-flex shrink-0"
@@ -198,7 +200,7 @@
 
       <!-- Overview KPI: success · TTFT · tokens/s(optional) · cache · (+ RPM when throughput visible) -->
       <section
-        v-if="snapshot"
+        v-if="isAdmin && snapshot"
         class="grid grid-cols-2 gap-3 sm:grid-cols-3"
         :class="showThroughput ? 'xl:grid-cols-5' : 'xl:grid-cols-4'"
         :aria-label="t('channelMonitorV2.summaryAria')"
@@ -238,7 +240,7 @@
         />
       </section>
       <section
-        v-else-if="loading"
+        v-else-if="isAdmin && loading"
         class="grid grid-cols-2 gap-3 sm:grid-cols-3"
         :class="showThroughput ? 'xl:grid-cols-5' : 'xl:grid-cols-4'"
         aria-hidden="true"
@@ -279,7 +281,10 @@
         </div>
       </div>
 
-      <section class="card flex min-h-0 flex-col overflow-hidden !rounded-3xl !border-0 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700">
+      <section
+        v-if="isAdmin"
+        class="card flex min-h-0 flex-col overflow-hidden !rounded-3xl !border-0 shadow-sm ring-1 ring-gray-900/5 dark:!bg-dark-800 dark:ring-dark-700"
+      >
         <div class="border-b border-gray-100 px-5 pt-4 dark:border-dark-700 sm:px-6">
           <nav class="tabs w-full max-w-md sm:w-auto" role="tablist" :aria-label="t('channelMonitorV2.tabs.aria')">
             <button
@@ -313,7 +318,7 @@
                 <tr
                   v-for="row in modelRows"
                   :key="`${row.platform}:${row.model}`"
-                  class="cursor-pointer"
+                  :class="{ 'cursor-pointer': isAdmin }"
                   @click="drillModel(row)"
                 >
                   <td>
@@ -559,12 +564,14 @@ const healthModeOptions = computed(() => [
 
 const filter = ref<MonitorFilter>({
   range: parseRange(route.query.range),
-  platforms: csv(route.query.platform),
-  groupIds: csv(route.query.group).map(Number).filter(Boolean),
-  models: csv(route.query.model),
+  platforms: isAdmin.value ? csv(route.query.platform) : [],
+  groupIds: isAdmin.value ? csv(route.query.group).map(Number).filter(Boolean) : [],
+  models: isAdmin.value ? csv(route.query.model) : [],
 })
 const activeTab = ref<Tab>(parseTab(route.query.tab, showUserRanking.value))
-const matrixGroupBy = ref<MonitorMatrixGroupBy>(parseMatrixGroupBy(route.query.group_by))
+const matrixGroupBy = ref<MonitorMatrixGroupBy>(
+  isAdmin.value ? parseMatrixGroupBy(route.query.group_by) : 'platform_group'
+)
 const healthMode = ref<HealthMode>(parseHealthMode(route.query.health_mode))
 const trendView = ref<TrendView>(parseTrendView(route.query.trend_view))
 const dimensions = ref<MonitorDimensions>({ platforms: [], groups: [], models: [] })
@@ -709,15 +716,16 @@ function syncQuery() {
       platform: filter.value.platforms.join(',') || undefined,
       group: filter.value.groupIds.join(',') || undefined,
       model: filter.value.models.join(',') || undefined,
-      group_by: matrixGroupBy.value,
+      group_by: isAdmin.value ? matrixGroupBy.value : undefined,
       health_mode: healthMode.value,
       trend_view: trendView.value,
-      tab: activeTab.value,
+      tab: isAdmin.value ? activeTab.value : undefined,
     },
   })
 }
 /** Dimensions catalog: range only — never re-filtered by platform/group/model selection. */
 async function loadDimensions(signal?: AbortSignal, id = sequence) {
+  if (!isAdmin.value) return
   const rangeOnly: MonitorFilter = {
     range: filter.value.range,
     platforms: [],
@@ -790,6 +798,7 @@ async function reloadMetricsOnly(silent = true) {
   }
 }
 async function loadTab(signal?: AbortSignal, id = sequence) {
+  if (!isAdmin.value) return
   tabLoading.value = true
   try {
     if (activeTab.value === 'models') {
@@ -837,6 +846,8 @@ function scheduleAutoRefresh() {
   }, Math.max(bootstrapActive.value ? 10 : 60, seconds) * 1000)
 }
 function drillModel(row: MonitorModelRow) {
+  // Users have no dimension controls to clear a drilled-down filter.
+  if (!isAdmin.value) return
   filter.value.platforms = [row.platform]
   filter.value.models = [row.model]
 }

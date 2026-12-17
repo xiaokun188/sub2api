@@ -51,8 +51,8 @@ func CORS(cfg config.CORSConfig) gin.HandlerFunc {
 		allowedSet[origin] = struct{}{}
 	}
 	allowHeaders := []string{
-		"Content-Type", "Content-Length", "Accept-Encoding", "X-CSRF-Token", "Authorization",
-		"accept", "origin", "Cache-Control", "X-Requested-With", "X-API-Key", "X-Admin-UI-Request", "X-User-UI-Request",
+		"Content-Type", "Content-Length", "Accept-Encoding", "X-CSRF-Token", "Authorization", "X-Auth-Session",
+		"accept", "origin", "Cache-Control", "X-Requested-With", "X-API-Key", "Idempotency-Key", "X-Admin-UI-Request", "X-User-UI-Request",
 		"MCP-Protocol-Version", "MCP-Session-Id",
 	}
 	// OpenAI Node SDK 会发送 x-stainless-* 请求头，需在 CORS 中显式放行。
@@ -89,9 +89,10 @@ func CORS(cfg config.CORSConfig) gin.HandlerFunc {
 			return
 		}
 		origin := strings.TrimSpace(c.GetHeader("Origin"))
-		originAllowed := allowAll
+		originAllowed := allowAll || origin == "infinite-canvas://app"
 		if origin != "" && !allowAll {
-			_, originAllowed = allowedSet[origin]
+			_, configured := allowedSet[origin]
+			originAllowed = originAllowed || configured
 		}
 
 		if originAllowed {

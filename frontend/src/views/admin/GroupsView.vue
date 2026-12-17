@@ -267,10 +267,65 @@
             >
           </template>
 
-          <template #cell-is_exclusive="{ value }">
-            <span :class="['badge', value ? 'badge-primary' : 'badge-gray']">
+          <template #cell-is_exclusive="{ row }">
+            <div
+              v-if="!authStore.isSimpleMode"
+              role="group"
+              :aria-label="t('admin.groups.columns.type')"
+              data-testid="group-type-toggle"
+              class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 dark:border-dark-600 dark:bg-dark-800"
+            >
+              <button
+                type="button"
+                data-testid="group-type-public"
+                :aria-pressed="!row.is_exclusive"
+                :disabled="updatingGroupActions.has(row.id)"
+                :class="[
+                  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition disabled:cursor-wait disabled:opacity-60',
+                  !row.is_exclusive
+                    ? 'bg-emerald-100 text-emerald-700 shadow-sm dark:bg-emerald-900/40 dark:text-emerald-300'
+                    : 'text-gray-500 hover:bg-white hover:text-gray-700 dark:text-gray-400 dark:hover:bg-dark-700 dark:hover:text-gray-200',
+                ]"
+                @click.stop="handleSetGroupType(row, false)"
+              >
+                <Icon
+                  v-if="updatingGroupActions.get(row.id) === 'type' && !row.is_exclusive"
+                  name="refresh"
+                  size="xs"
+                  class="animate-spin"
+                />
+                {{ t("admin.groups.public") }}
+              </button>
+              <button
+                type="button"
+                data-testid="group-type-exclusive"
+                :aria-pressed="row.is_exclusive"
+                :disabled="updatingGroupActions.has(row.id)"
+                :class="[
+                  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition disabled:cursor-wait disabled:opacity-60',
+                  row.is_exclusive
+                    ? 'bg-primary-100 text-primary-700 shadow-sm dark:bg-primary-900/40 dark:text-primary-300'
+                    : 'text-gray-500 hover:bg-white hover:text-gray-700 dark:text-gray-400 dark:hover:bg-dark-700 dark:hover:text-gray-200',
+                ]"
+                @click.stop="handleSetGroupType(row, true)"
+              >
+                <Icon
+                  v-if="updatingGroupActions.get(row.id) === 'type' && row.is_exclusive"
+                  name="refresh"
+                  size="xs"
+                  class="animate-spin"
+                />
+                {{ t("admin.groups.exclusive") }}
+              </button>
+            </div>
+            <span
+              v-else
+              :class="['badge', row.is_exclusive ? 'badge-primary' : 'badge-gray']"
+            >
               {{
-                value ? t("admin.groups.exclusive") : t("admin.groups.public")
+                row.is_exclusive
+                  ? t("admin.groups.exclusive")
+                  : t("admin.groups.public")
               }}
             </span>
           </template>
@@ -368,14 +423,65 @@
             </div>
           </template>
 
-          <template #cell-status="{ value }">
+          <template #cell-status="{ row }">
+            <div
+              v-if="!authStore.isSimpleMode"
+              role="group"
+              :aria-label="t('admin.groups.columns.status')"
+              data-testid="group-status-toggle"
+              class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 dark:border-dark-600 dark:bg-dark-800"
+            >
+              <button
+                type="button"
+                data-testid="group-status-active"
+                :aria-pressed="row.status === 'active'"
+                :disabled="updatingGroupActions.has(row.id)"
+                :class="[
+                  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition disabled:cursor-wait disabled:opacity-60',
+                  row.status === 'active'
+                    ? 'bg-emerald-100 text-emerald-700 shadow-sm dark:bg-emerald-900/40 dark:text-emerald-300'
+                    : 'text-gray-500 hover:bg-white hover:text-gray-700 dark:text-gray-400 dark:hover:bg-dark-700 dark:hover:text-gray-200',
+                ]"
+                @click.stop="handleSetGroupStatus(row, 'active')"
+              >
+                <Icon
+                  v-if="updatingGroupActions.get(row.id) === 'status' && row.status === 'active'"
+                  name="refresh"
+                  size="xs"
+                  class="animate-spin"
+                />
+                {{ t("admin.accounts.status.active") }}
+              </button>
+              <button
+                type="button"
+                data-testid="group-status-inactive"
+                :aria-pressed="row.status === 'inactive'"
+                :disabled="updatingGroupActions.has(row.id)"
+                :class="[
+                  'inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition disabled:cursor-wait disabled:opacity-60',
+                  row.status === 'inactive'
+                    ? 'bg-red-100 text-red-700 shadow-sm dark:bg-red-900/40 dark:text-red-300'
+                    : 'text-gray-500 hover:bg-white hover:text-gray-700 dark:text-gray-400 dark:hover:bg-dark-700 dark:hover:text-gray-200',
+                ]"
+                @click.stop="handleSetGroupStatus(row, 'inactive')"
+              >
+                <Icon
+                  v-if="updatingGroupActions.get(row.id) === 'status' && row.status === 'inactive'"
+                  name="refresh"
+                  size="xs"
+                  class="animate-spin"
+                />
+                {{ t("admin.accounts.status.inactive") }}
+              </button>
+            </div>
             <span
+              v-else
               :class="[
                 'badge',
-                value === 'active' ? 'badge-success' : 'badge-danger',
+                row.status === 'active' ? 'badge-success' : 'badge-danger',
               ]"
             >
-              {{ t("admin.accounts.status." + value) }}
+              {{ t("admin.accounts.status." + row.status) }}
             </span>
           </template>
 
@@ -1445,8 +1551,15 @@
             <input v-model="createForm.long_context_pricing_enabled" type="checkbox" class="mt-0.5" />
             <span><span class="block text-sm text-gray-700 dark:text-gray-300">{{ t("admin.groups.modelPricing.longContext") }}</span><span class="block text-xs text-gray-500">{{ t("admin.groups.modelPricing.longContextHint") }}</span></span>
           </label>
-          <div class="mt-3 space-y-2">
-            <PricingEntryCard v-for="(entry, index) in createForm.model_pricing" :key="index" :entry="entry" :platform="createForm.platform" hide-token-intervals @update="createForm.model_pricing[index] = $event" @remove="createForm.model_pricing.splice(index, 1)" />
+          <div class="mt-3 grid gap-4 lg:grid-cols-[minmax(220px,0.75fr)_minmax(0,2fr)]">
+            <section class="min-w-0 rounded-xl border border-gray-200 bg-gray-50/70 p-3 dark:border-dark-600 dark:bg-dark-800/60">
+              <h5 class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ t("admin.groups.modelPricing.accountWhitelist", "账号白名单") }}</h5>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("admin.groups.modelPricing.accountWhitelistHint", "显示分组下已选账号的模型白名单") }}</p>
+              <p class="mt-3 text-xs text-gray-500 dark:text-gray-400">{{ t("admin.groups.modelPricing.createWhitelistHint", "创建分组后可在账号设置中查看白名单") }}</p>
+            </section>
+            <section class="min-w-0 space-y-2">
+              <PricingEntryCard v-for="(entry, index) in createForm.model_pricing" :key="index" :entry="entry" :platform="createForm.platform" hide-token-intervals @update="createForm.model_pricing[index] = $event" @remove="createForm.model_pricing.splice(index, 1)" />
+            </section>
           </div>
         </div>
 
@@ -3051,8 +3164,24 @@
             <input v-model="editForm.long_context_pricing_enabled" type="checkbox" class="mt-0.5" />
             <span><span class="block text-sm text-gray-700 dark:text-gray-300">{{ t("admin.groups.modelPricing.longContext") }}</span><span class="block text-xs text-gray-500">{{ t("admin.groups.modelPricing.longContextHint") }}</span></span>
           </label>
-          <div class="mt-3 space-y-2">
-            <PricingEntryCard v-for="(entry, index) in editForm.model_pricing" :key="index" :entry="entry" :platform="editForm.platform" hide-token-intervals @update="editForm.model_pricing[index] = $event" @remove="editForm.model_pricing.splice(index, 1)" />
+          <div class="mt-3 grid gap-4 lg:grid-cols-[minmax(220px,0.75fr)_minmax(0,2fr)]">
+            <section class="min-w-0 rounded-xl border border-gray-200 bg-gray-50/70 p-3 dark:border-dark-600 dark:bg-dark-800/60">
+              <div class="flex items-center justify-between gap-2">
+                <h5 class="text-sm font-semibold text-gray-800 dark:text-gray-100">{{ t("admin.groups.modelPricing.accountWhitelist", "账号白名单") }}</h5>
+                <span v-if="groupWhitelistLoading" class="text-xs text-gray-400">{{ t("common.loading", "加载中...") }}</span>
+              </div>
+              <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">{{ t("admin.groups.modelPricing.accountWhitelistHint", "显示分组下已选账号的模型白名单") }}</p>
+              <div v-if="!groupWhitelistLoading && groupWhitelistAccounts.length === 0" class="mt-4 rounded-lg border border-dashed border-gray-300 px-3 py-5 text-center text-xs text-gray-400 dark:border-dark-600">{{ t("admin.groups.modelPricing.noAccountWhitelist", "该分组暂无已配置模型白名单的账号") }}</div>
+              <div v-else class="mt-3 max-h-96 space-y-2 overflow-y-auto pr-1">
+                <div v-for="account in groupWhitelistAccounts" :key="account.id" class="rounded-lg border border-gray-200 bg-white p-2.5 dark:border-dark-600 dark:bg-dark-700/70">
+                  <div class="flex items-center justify-between gap-2"><span class="truncate text-sm font-medium text-gray-800 dark:text-gray-100">{{ account.name }}</span><span class="shrink-0 text-[11px] text-gray-400">#{{ account.id }}</span></div>
+                  <div class="mt-2 flex flex-wrap gap-1.5"><span v-for="model in account.whitelist" :key="model" class="rounded bg-primary-50 px-1.5 py-0.5 text-[11px] text-primary-700 dark:bg-primary-900/30 dark:text-primary-300">{{ model }}</span></div>
+                </div>
+              </div>
+            </section>
+            <section class="min-w-0 space-y-2">
+              <PricingEntryCard v-for="(entry, index) in editForm.model_pricing" :key="index" :entry="entry" :platform="editForm.platform" hide-token-intervals @update="editForm.model_pricing[index] = $event" @remove="editForm.model_pricing.splice(index, 1)" />
+            </section>
           </div>
         </div>
 
@@ -4194,6 +4323,7 @@ import type {
   GroupI18n,
   GroupPlatform,
   SubscriptionType,
+  AccountListItem,
 } from "@/types";
 import {
   CONCRETE_PLATFORM_OPTIONS,
@@ -4258,6 +4388,7 @@ import {
   selectAllModelAllowlistItems,
   setModelAllowlistCandidates,
 } from "./groupModelAllowlist";
+import { splitModelMappingObject } from "@/composables/useModelWhitelist";
 import { createModelAllowlistCandidatesTracker } from "./modelAllowlistCandidates";
 import { normalizeSupportedModelScopesForPlatform } from "./groupsSupportedModelScopes";
 import {
@@ -4756,8 +4887,14 @@ const showSortModal = ref(false);
 const submitting = ref(false);
 const sortSubmitting = ref(false);
 const editingGroup = ref<AdminGroup | null>(null);
+const groupWhitelistLoading = ref(false);
+const groupWhitelistAccounts = ref<Array<{ id: number; name: string; whitelist: string[] }>>([]);
+let groupWhitelistRequestId = 0;
 const deletingGroup = ref<AdminGroup | null>(null);
 const duplicatingGroupIds = reactive(new Set<number>());
+const updatingGroupActions = reactive(
+  new Map<number, "status" | "type">(),
+);
 const showRateMultipliersModal = ref(false);
 const rateMultipliersGroup = ref<AdminGroup | null>(null);
 const showRPMOverridesModal = ref(false);
@@ -5583,6 +5720,71 @@ const loadGroups = async () => {
   }
 };
 
+const handleSetGroupStatus = async (
+  group: AdminGroup,
+  status: AdminGroup["status"],
+) => {
+  if (updatingGroupActions.has(group.id) || group.status === status) return;
+
+  updatingGroupActions.set(group.id, "status");
+  try {
+    const updated = await adminAPI.groups.toggleStatus(group.id, status);
+    const row = groups.value.find((item) => item.id === group.id);
+    if (row) {
+      row.status = updated.status;
+      row.updated_at = updated.updated_at;
+    }
+    appStore.showSuccess(t("admin.groups.groupUpdated"));
+
+    // Refresh if a concurrent request may have returned the old status, or
+    // when the current status filter should now exclude this group.
+    if (loading.value || (filters.status && filters.status !== updated.status)) {
+      await loadGroups();
+    }
+  } catch (error: unknown) {
+    appStore.showError(
+      extractApiErrorMessage(error, t("admin.groups.failedToUpdate")),
+    );
+  } finally {
+    updatingGroupActions.delete(group.id);
+  }
+};
+
+const handleSetGroupType = async (group: AdminGroup, isExclusive: boolean) => {
+  if (updatingGroupActions.has(group.id) || group.is_exclusive === isExclusive) {
+    return;
+  }
+
+  updatingGroupActions.set(group.id, "type");
+  try {
+    const updated = await adminAPI.groups.update(group.id, {
+      is_exclusive: isExclusive,
+    });
+    const row = groups.value.find((item) => item.id === group.id);
+    if (row) {
+      row.is_exclusive = updated.is_exclusive;
+      row.updated_at = updated.updated_at;
+    }
+    appStore.showSuccess(t("admin.groups.groupUpdated"));
+
+    // Refresh if a concurrent list request may have returned the old type, or
+    // when the current type filter should now exclude this group.
+    if (
+      loading.value ||
+      (filters.is_exclusive &&
+        filters.is_exclusive !== String(updated.is_exclusive))
+    ) {
+      await loadGroups();
+    }
+  } catch (error: unknown) {
+    appStore.showError(
+      extractApiErrorMessage(error, t("admin.groups.failedToUpdate")),
+    );
+  } finally {
+    updatingGroupActions.delete(group.id);
+  }
+};
+
 const formatCost = (cost: number): string => {
   if (cost >= 1000) return cost.toFixed(0);
   if (cost >= 100) return cost.toFixed(1);
@@ -5993,6 +6195,7 @@ const handleCreateGroup = async () => {
 
 const handleEdit = async (group: AdminGroup) => {
   editingGroup.value = group;
+  loadGroupWhitelist(group.id);
   editForm.name = group.name;
   editForm.description = group.description || "";
   editForm.i18n = Object.fromEntries(
@@ -6121,7 +6324,31 @@ const handleEdit = async (group: AdminGroup) => {
   showEditModal.value = true;
 };
 
+const loadGroupWhitelist = async (groupId: number) => {
+  const requestId = ++groupWhitelistRequestId;
+  groupWhitelistLoading.value = true;
+  groupWhitelistAccounts.value = [];
+  try {
+    const result = await adminAPI.accounts.list(1, 100, { group: String(groupId), lite: "0" });
+    if (requestId !== groupWhitelistRequestId) return;
+    groupWhitelistAccounts.value = result.items
+      .map((account: AccountListItem) => {
+        const mapping = account.credentials?.model_mapping as Record<string, unknown> | undefined;
+        const { allowedModels } = splitModelMappingObject(mapping);
+        return { id: account.id, name: account.name, whitelist: allowedModels };
+      })
+      .filter((account) => account.whitelist.length > 0);
+  } catch (error) {
+    console.warn("Failed to load group account model whitelists:", error);
+  } finally {
+    if (requestId === groupWhitelistRequestId) groupWhitelistLoading.value = false;
+  }
+};
+
 const closeEditModal = () => {
+  groupWhitelistRequestId++;
+  groupWhitelistLoading.value = false;
+  groupWhitelistAccounts.value = [];
   editModelRoutingRules.value.forEach((rule) => {
     accountSearchRunner.clearKey(getEditRuleSearchKey(rule));
   });

@@ -7,12 +7,19 @@ import (
 )
 
 // RegisterCommonRoutes 注册通用路由（健康检查、状态等）
-func RegisterCommonRoutes(r *gin.Engine) {
+func RegisterCommonRoutes(r *gin.Engine, desktopStatus ...func(*gin.Context) gin.H) {
 	// 健康检查
 	r.GET("/health", func(c *gin.Context) {
 		c.JSON(http.StatusOK, gin.H{"status": "ok"})
 	})
 
+	r.GET("/api/status", func(c *gin.Context) {
+		data := gin.H{"desktop_account_enabled": false, "desktop_account_state": "disabled", "desktop_auth_protocol": 1}
+		if len(desktopStatus) > 0 && desktopStatus[0] != nil {
+			data = desktopStatus[0](c)
+		}
+		c.JSON(http.StatusOK, gin.H{"success": true, "data": data})
+	})
 	// Claude Code 遥测日志（忽略，直接返回200）
 	r.POST("/api/event_logging/batch", func(c *gin.Context) {
 		c.Status(http.StatusOK)

@@ -36,6 +36,11 @@ const messages: Record<string, string> = {
   'usage.outputTps': 'Output TPS',
   'admin.usage.userDeletedBadge': 'Deleted',
   'usage.costDetails': 'Cost Breakdown',
+  'usage.unitPrice': 'Per-request price',
+  'usage.videoPricePerSecond': 'Price per second',
+  'usage.videoBilledDuration': 'Billed duration',
+  'usage.videoOriginalCost': 'Original cost',
+  'usage.videoAmountCharged': 'Amount charged',
   'admin.usage.inputCost': 'Input Cost',
   'admin.usage.outputCost': 'Output Cost',
   'admin.usage.cacheCreationCost': 'Cache Creation Cost',
@@ -93,7 +98,9 @@ vi.mock('vue-i18n', async () => {
   return {
     ...actual,
     useI18n: () => ({
-      t: (key: string) => localizedMessages[locale][key] ?? messages[key] ?? key,
+      t: (key: string, params?: { seconds: number }) => key === 'usage.videoBilledSeconds'
+        ? `${params?.seconds} s`
+        : localizedMessages[locale][key] ?? messages[key] ?? key,
     }),
   }
 })
@@ -414,6 +421,39 @@ describe('admin UsageTable tooltip', () => {
       '$0.00000005', '$0.00000006', '$0.00000022', '$0.00000042', '$0.00000018',
     ]))
     if (billingMode === 'image') expect(amounts).toContain('$0.00000011')
+    wrapper.unmount()
+  })
+
+  it.each([
+    { mode: 'video', billedSeconds: 5, labels: ['Price per second', '$0.20000000', 'Billed duration', '5 s', 'Original cost', '$1.00000000', 'Amount charged', '$0.25000000'] },
+    { mode: 'video', billedSeconds: undefined, labels: ['Amount charged', '$0.25000000'] },
+    { mode: 'per_request', billedSeconds: undefined, labels: null },
+  ])('uses recorded settlement units for $mode ($billedSeconds seconds)', async ({ mode, billedSeconds, labels }) => {
+    const row = {
+      ...baseImageRow,
+      model: 'wan3.0-video',
+      image_count: 0,
+      video_count: 1,
+      video_duration_seconds: 5,
+      video_billed_seconds: billedSeconds,
+      billing_mode: mode,
+      actual_cost: 0.25,
+      total_cost: 1,
+    }
+    const wrapper = mount(UsageTable, {
+      props: { data: [row], loading: false, columns: [] },
+      global: { stubs: { DataTable: DataTableStub, EmptyState: true, Icon: true, Teleport: true } },
+    })
+    const triggers = wrapper.findAll('.group.relative')
+    await triggers[triggers.length - 1].trigger('mouseenter')
+    const tooltip = wrapper.get('.fixed')
+    if (labels) {
+      const spans = tooltip.findAll('span').map(span => span.text())
+      expect(spans).toEqual(labels)
+    } else {
+      expect(tooltip.text()).toContain('Per-request price')
+      expect(tooltip.text()).not.toContain('Price per second')
+    }
     wrapper.unmount()
   })
 

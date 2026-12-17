@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import zh from '@/i18n/locales/zh/admin/resources'
 import {
   BILLING_MODE_IMAGE,
   BILLING_MODE_TOKEN,
@@ -8,6 +9,11 @@ import {
 } from '../billingMode'
 
 describe('billingMode helpers', () => {
+  it('labels video and per-request billing separately in Chinese', () => {
+    expect(zh.usage.billingModeVideo).toBe('视频')
+    expect(zh.usage.billingModePerRequest).toBe('按次')
+  })
+
   it('prefers explicit video mode over image_count', () => {
     expect(
       getDisplayBillingMode({ image_count: 1, billing_mode: BILLING_MODE_VIDEO })

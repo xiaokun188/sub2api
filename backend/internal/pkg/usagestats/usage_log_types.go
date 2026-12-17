@@ -25,6 +25,31 @@ func NormalizeModelSource(source string) string {
 	return ModelSourceRequested
 }
 
+// LedgerSummary contains the operating ledger totals for a time range.
+type LedgerSummary struct {
+	Revenue         float64 `json:"revenue"`
+	Cost            float64 `json:"cost"`
+	StandardCost    float64 `json:"standard_cost"`
+	Profit          float64 `json:"profit"`
+	Margin          float64 `json:"margin"`
+	Requests        int64   `json:"requests"`
+	TotalTokens     int64   `json:"total_tokens"`
+	RechargeRevenue float64 `json:"recharge_revenue"`
+	RechargeOrders  int64   `json:"recharge_orders"`
+	MonitorCost     float64 `json:"monitor_cost"`
+	MonitorChecks   int64   `json:"monitor_checks"`
+	NetProfit       float64 `json:"net_profit"`
+}
+
+type LedgerTrendPoint struct {
+	Date        string  `json:"date"`
+	Revenue     float64 `json:"revenue"`
+	Cost        float64 `json:"cost"`
+	Profit      float64 `json:"profit"`
+	Requests    int64   `json:"requests"`
+	MonitorCost float64 `json:"monitor_cost"`
+}
+
 type MonitorCostStat struct {
 	MonitorID    int64   `json:"monitor_id"`
 	Name         string  `json:"name"`
@@ -40,6 +65,39 @@ type MonitorCostTrendPoint struct {
 	Date   string  `json:"date"`
 	Cost   float64 `json:"cost"`
 	Checks int64   `json:"checks"`
+}
+
+type ModelLedgerStat struct {
+	Model       string  `json:"model"`
+	Requests    int64   `json:"requests"`
+	TotalTokens int64   `json:"total_tokens"`
+	Revenue     float64 `json:"revenue"`
+	Cost        float64 `json:"cost"`
+	Profit      float64 `json:"profit"`
+	Margin      float64 `json:"margin"`
+}
+
+type UserLedgerStat struct {
+	UserID      int64   `json:"user_id"`
+	Email       string  `json:"email"`
+	Username    string  `json:"username"`
+	Requests    int64   `json:"requests"`
+	TotalTokens int64   `json:"total_tokens"`
+	Revenue     float64 `json:"revenue"`
+	Cost        float64 `json:"cost"`
+	Profit      float64 `json:"profit"`
+	TopModel    string  `json:"top_model"`
+}
+
+type UserModelLedgerStat struct {
+	UserID      int64   `json:"user_id"`
+	Email       string  `json:"email"`
+	Model       string  `json:"model"`
+	Requests    int64   `json:"requests"`
+	TotalTokens int64   `json:"total_tokens"`
+	Revenue     float64 `json:"revenue"`
+	Cost        float64 `json:"cost"`
+	Profit      float64 `json:"profit"`
 }
 
 // DashboardStats 仪表盘统计

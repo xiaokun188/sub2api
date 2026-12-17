@@ -150,6 +150,31 @@ describe('PaymentProviderDialog EasyPay refund protocol', () => {
   })
 })
 
+describe('PaymentProviderDialog Allinpay paytype', () => {
+  it.each(['alipay', 'wxpay'])('allows saving %s without a paytype code', async (paymentType) => {
+    const provider = providerFactory({
+      provider_key: 'allinpay',
+      name: 'Allinpay',
+      config: { cusId: 'cus-1', appId: 'app-1', environment: 'production' },
+      supported_types: [paymentType],
+    })
+    const wrapper = mountDialog({ editing: provider })
+
+    ;(wrapper.vm as unknown as { loadProvider: (provider: ProviderInstance) => void }).loadProvider(provider)
+    await nextTick()
+    await wrapper.find('form').trigger('submit.prevent')
+
+    const payload = wrapper.emitted('save')?.[0]?.[0] as {
+      config: Record<string, string>
+      supported_types: string[]
+    }
+    expect(payload).toBeDefined()
+    expect(payload.supported_types).toEqual([paymentType])
+    expect(payload.config).not.toHaveProperty(paymentType === 'alipay' ? 'payTypeAlipay' : 'payTypeWxpay')
+    wrapper.unmount()
+  })
+})
+
 describe('PaymentProviderDialog payment guide', () => {
   it('shows no payment guide for providers without a flow guide', () => {
     const wrapper = mountDialog()

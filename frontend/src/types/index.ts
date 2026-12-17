@@ -192,6 +192,7 @@ export interface CustomMenuItem {
   url: string
   page_slug?: string
   hide_open_button?: boolean
+  infinite_canvas?: boolean
   visibility: 'user' | 'admin'
   sort_order: number
 }
@@ -1896,6 +1897,8 @@ export interface UsageLog {
 
   // 计费模式
   billing_mode?: string | null
+  video_count?: number
+  video_billed_seconds?: number | null
 
   created_at: string
 

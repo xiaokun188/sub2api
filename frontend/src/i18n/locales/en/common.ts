@@ -1,6 +1,7 @@
 export default {
   common: {
     loading: 'Loading...',
+    loadFailed: 'Failed to load',
     submitting: 'Submitting...',
     justNow: 'just now',
     peakRateTooltip: 'Peak rate: {window}',
@@ -169,6 +170,7 @@ export default {
     apiKeys: 'API Keys',
     batchImage: 'Batch Images',
     usage: 'Usage',
+    ledger: 'Project Ledger',
     redeem: 'Redeem',
     affiliate: 'Affiliate Rebates',
     affiliateManagement: 'Affiliate Rebates',

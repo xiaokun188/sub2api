@@ -34,6 +34,7 @@ build/
 # Node modules (will be installed in container)
 frontend/node_modules/
 node_modules/
+.pnpm-store/
 
 # Go build cache (will be built in container)
 backend/vendor/
@@ -72,6 +73,10 @@ deploy/sub2api-sudoers
 deploy/data/
 deploy/postgres_data/
 deploy/redis_data/
+
+# Local runtime data and Redis dumps are not part of the application image.
+/data/
+/dump.rdb
 
 # GoReleaser
 .goreleaser.yaml

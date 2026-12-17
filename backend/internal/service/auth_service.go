@@ -34,6 +34,7 @@ var (
 	ErrTokenTooLarge                = infraerrors.BadRequest("TOKEN_TOO_LARGE", "token too large")
 	ErrTokenRevoked                 = infraerrors.Unauthorized("TOKEN_REVOKED", "token has been revoked")
 	ErrRefreshTokenInvalid          = infraerrors.Unauthorized("REFRESH_TOKEN_INVALID", "invalid refresh token")
+	ErrRefreshTokenFamilyMismatch   = infraerrors.Conflict("REFRESH_TOKEN_SESSION_MISMATCH", "browser session has changed")
 	ErrRefreshTokenExpired          = infraerrors.Unauthorized("REFRESH_TOKEN_EXPIRED", "refresh token has expired")
 	ErrRefreshTokenReused           = infraerrors.Unauthorized("REFRESH_TOKEN_REUSED", "refresh token has been reused")
 	ErrEmailVerifyRequired          = infraerrors.BadRequest("EMAIL_VERIFY_REQUIRED", "email verification is required")
@@ -66,6 +67,7 @@ type JWTClaims struct {
 	SessionID string `json:"sid,omitempty"`
 	// BindingHash 会话指纹哈希（IP+UA），会话绑定开启时校验；空值表示旧 token（平滑升级）。
 	BindingHash string `json:"bnd,omitempty"`
+	Desktop bool `json:"desktop,omitempty"`
 	jwt.RegisteredClaims
 }
 
@@ -87,6 +89,7 @@ type AuthService struct {
 	defaultSubAssigner    DefaultSubscriptionAssigner
 	userPlatformQuotaRepo UserPlatformQuotaRepository
 	mcpGrantRevoker       MCPGrantRevoker
+	desktopSessionActive func(context.Context, int64, string) (bool, error)
 }
 
 type CaptchaProof struct {
@@ -143,6 +146,15 @@ func NewAuthService(
 		defaultSubAssigner:    defaultSubAssigner,
 		userPlatformQuotaRepo: userPlatformQuotaRepo,
 	}
+}
+
+func (s *AuthService) SetDesktopSessionValidator(validate func(context.Context, int64, string) (bool, error)) {
+	 s.desktopSessionActive = validate
+}
+
+func (s *AuthService) ValidateDesktopSession(ctx context.Context, userID int64, sid string) (bool, error) {
+	 if s == nil || s.desktopSessionActive == nil { return false, ErrServiceUnavailable }
+	 return s.desktopSessionActive(ctx, userID, sid)
 }
 
 func (s *AuthService) EntClient() *dbent.Client {
@@ -543,33 +555,59 @@ func (s *AuthService) IsEmailVerifyEnabled(ctx context.Context) bool {
 
 // Login 用户登录，返回JWT token
 func (s *AuthService) Login(ctx context.Context, email, password string) (string, *User, error) {
-	// 查找用户
 	user, err := s.userRepo.GetByEmail(ctx, email)
 	if err != nil {
 		if errors.Is(err, ErrUserNotFound) {
 			return "", nil, ErrInvalidCredentials
 		}
-		// 记录数据库错误但不暴露给用户
 		logger.LegacyPrintf("service.auth", "[Auth] Database error during login: %v", err)
 		return "", nil, ErrServiceUnavailable
 	}
+	return s.loginWithResolvedUser(ctx, user, password)
+}
 
-	// 验证密码
-	if !s.CheckPassword(password, user.PasswordHash) {
+// LoginByIdentifier resolves a username or email, then applies the same password and account checks.
+func (s *AuthService) LoginByIdentifier(ctx context.Context, identifier, password string) (string, *User, error) {
+	identifier = strings.TrimSpace(identifier)
+	if identifier == "" {
 		return "", nil, ErrInvalidCredentials
 	}
+	var user *User
+	var err error
+	if strings.Contains(identifier, "@") {
+		// An identifier containing @ is always an email. This disambiguates
+		// email/username collisions rather than silently selecting either account.
+		user, err = s.userRepo.GetByEmail(ctx, identifier)
+	} else {
+		usernameRepository, ok := s.userRepo.(interface {
+			GetByUsername(context.Context, string) (*User, error)
+		})
+		if !ok {
+			return "", nil, ErrInvalidCredentials
+		}
+		user, err = usernameRepository.GetByUsername(ctx, identifier)
+	}
+	if err != nil {
+		if errors.Is(err, ErrUserNotFound) {
+			return "", nil, ErrInvalidCredentials
+		}
+		logger.LegacyPrintf("service.auth", "[Auth] Database error during identifier login: %v", err)
+		return "", nil, ErrServiceUnavailable
+	}
+	return s.loginWithResolvedUser(ctx, user, password)
+}
 
-	// 检查用户状态
+func (s *AuthService) loginWithResolvedUser(ctx context.Context, user *User, password string) (string, *User, error) {
+	if user == nil || !s.CheckPassword(password, user.PasswordHash) {
+		return "", nil, ErrInvalidCredentials
+	}
 	if !user.IsActive() {
 		return "", nil, ErrUserNotActive
 	}
-
-	// 生成JWT token
 	token, err := s.GenerateToken(ctx, user)
 	if err != nil {
 		return "", nil, fmt.Errorf("generate token: %w", err)
 	}
-
 	return token, user, nil
 }
 
@@ -1445,7 +1483,7 @@ func (s *AuthService) GenerateToken(ctx context.Context, user *User) (string, er
 }
 
 // generateAccessToken 生成带会话 ID 与绑定指纹的 access token。
-func (s *AuthService) generateAccessToken(user *User, sessionID, bindingHash string) (string, error) {
+func (s *AuthService) generateAccessToken(user *User, sessionID, bindingHash string, desktop ...bool) (string, error) {
 	now := time.Now()
 	var expiresAt time.Time
 	if s.cfg.JWT.AccessTokenExpireMinutes > 0 {
@@ -1462,6 +1500,7 @@ func (s *AuthService) generateAccessToken(user *User, sessionID, bindingHash str
 		TokenVersion: resolvedTokenVersion(user),
 		SessionID:    sessionID,
 		BindingHash:  bindingHash,
+		Desktop: len(desktop) > 0 && desktop[0],
 		RegisteredClaims: jwt.RegisteredClaims{
 			ExpiresAt: jwt.NewNumericDate(expiresAt),
 			IssuedAt:  jwt.NewNumericDate(now),
@@ -1704,17 +1743,19 @@ type TokenPair struct {
 	AccessToken  string `json:"access_token"`
 	RefreshToken string `json:"refresh_token"`
 	ExpiresIn    int    `json:"expires_in"` // Access Token有效期（秒）
+	SessionID    string `json:"-"`
 }
 
 // TokenPairWithUser extends TokenPair with user role for backend mode checks
 type TokenPairWithUser struct {
 	TokenPair
 	UserRole string
+	User     *User
 }
 
 // GenerateTokenPair 生成Access Token和Refresh Token对
 // familyID: 可选的Token家族ID，用于Token轮转时保持家族关系
-func (s *AuthService) GenerateTokenPair(ctx context.Context, user *User, familyID string) (*TokenPair, error) {
+func (s *AuthService) GenerateTokenPair(ctx context.Context, user *User, familyID string, desktop ...bool) (*TokenPair, error) {
 	// 检查 refreshTokenCache 是否可用
 	if s.refreshTokenCache == nil {
 		return nil, errors.New("refresh token cache not configured")
@@ -1731,13 +1772,14 @@ func (s *AuthService) GenerateTokenPair(ctx context.Context, user *User, familyI
 	}
 
 	// 生成Access Token（携带会话ID与绑定指纹）
-	accessToken, err := s.generateAccessToken(user, familyID, sessionBindingHashFromContext(ctx))
+	isDesktop := len(desktop) > 0 && desktop[0]
+	accessToken, err := s.generateAccessToken(user, familyID, sessionBindingHashFromContext(ctx), isDesktop)
 	if err != nil {
 		return nil, fmt.Errorf("generate access token: %w", err)
 	}
 
 	// 生成Refresh Token
-	refreshToken, err := s.generateRefreshToken(ctx, user, familyID)
+	refreshToken, err := s.generateRefreshToken(ctx, user, familyID, isDesktop)
 	if err != nil {
 		return nil, fmt.Errorf("generate refresh token: %w", err)
 	}
@@ -1746,11 +1788,12 @@ func (s *AuthService) GenerateTokenPair(ctx context.Context, user *User, familyI
 		AccessToken:  accessToken,
 		RefreshToken: refreshToken,
 		ExpiresIn:    s.GetAccessTokenExpiresIn(),
+		SessionID:    familyID,
 	}, nil
 }
 
 // generateRefreshToken 生成并存储Refresh Token
-func (s *AuthService) generateRefreshToken(ctx context.Context, user *User, familyID string) (string, error) {
+func (s *AuthService) generateRefreshToken(ctx context.Context, user *User, familyID string, desktop ...bool) (string, error) {
 	// 生成随机Token
 	tokenBytes := make([]byte, 32)
 	if _, err := rand.Read(tokenBytes); err != nil {
@@ -1778,6 +1821,7 @@ func (s *AuthService) generateRefreshToken(ctx context.Context, user *User, fami
 		TokenVersion: resolvedTokenVersion(user),
 		FamilyID:     familyID,
 		BindingHash:  sessionBindingHashFromContext(ctx),
+		Desktop: len(desktop) > 0 && desktop[0],
 		CreatedAt:    now,
 		ExpiresAt:    now.Add(ttl),
 	}
@@ -1804,7 +1848,7 @@ func (s *AuthService) generateRefreshToken(ctx context.Context, user *User, fami
 
 // RefreshTokenPair 使用Refresh Token刷新Token对
 // 实现Token轮转：每次刷新都会生成新的Refresh Token，旧Token立即失效
-func (s *AuthService) RefreshTokenPair(ctx context.Context, refreshToken string) (*TokenPairWithUser, error) {
+func (s *AuthService) RefreshTokenPair(ctx context.Context, refreshToken string, expectedFamilyID ...string) (*TokenPairWithUser, error) {
 	// 检查 refreshTokenCache 是否可用
 	if s.refreshTokenCache == nil {
 		return nil, ErrRefreshTokenInvalid
@@ -1827,6 +1871,11 @@ func (s *AuthService) RefreshTokenPair(ctx context.Context, refreshToken string)
 		}
 		logger.LegacyPrintf("service.auth", "[Auth] Error getting refresh token: %v", err)
 		return nil, ErrServiceUnavailable
+	}
+
+	if len(expectedFamilyID) > 1 && expectedFamilyID[1] == "desktop" && !data.Desktop { return nil, ErrRefreshTokenInvalid }
+	if len(expectedFamilyID) > 0 && expectedFamilyID[0] != "" && data.FamilyID != expectedFamilyID[0] {
+		return nil, ErrRefreshTokenFamilyMismatch
 	}
 
 	// 检查Token是否过期
@@ -1884,18 +1933,19 @@ func (s *AuthService) RefreshTokenPair(ctx context.Context, refreshToken string)
 	}
 
 	// 生成新的Token对，保持同一个家族ID
-	pair, err := s.GenerateTokenPair(ctx, user, data.FamilyID)
+	pair, err := s.GenerateTokenPair(ctx, user, data.FamilyID, data.Desktop)
 	if err != nil {
 		return nil, err
 	}
 	return &TokenPairWithUser{
 		TokenPair: *pair,
 		UserRole:  user.Role,
+		User:      user,
 	}, nil
 }
 
 // RevokeRefreshToken 撤销单个Refresh Token
-func (s *AuthService) RevokeRefreshToken(ctx context.Context, refreshToken string) error {
+func (s *AuthService) RevokeRefreshToken(ctx context.Context, refreshToken string, expectedFamilyID ...string) error {
 	if s.refreshTokenCache == nil {
 		return nil // No-op if cache not configured
 	}
@@ -1904,6 +1954,16 @@ func (s *AuthService) RevokeRefreshToken(ctx context.Context, refreshToken strin
 	}
 
 	tokenHash := hashToken(refreshToken)
+	if len(expectedFamilyID) > 0 && expectedFamilyID[0] != "" {
+		data, err := s.refreshTokenCache.GetRefreshToken(ctx, tokenHash)
+		if err != nil {
+			return ErrRefreshTokenInvalid
+		}
+		if (len(expectedFamilyID) > 1 && expectedFamilyID[1] == "desktop" && !data.Desktop) || data.FamilyID != expectedFamilyID[0] {
+			return ErrRefreshTokenFamilyMismatch
+		}
+		return s.refreshTokenCache.DeleteTokenFamily(ctx, data.FamilyID)
+	}
 	return s.refreshTokenCache.DeleteRefreshToken(ctx, tokenHash)
 }
 
@@ -1980,4 +2040,17 @@ func (s *AuthService) snapshotPlatformQuotaDefaults(ctx context.Context, userID 
 		logger.LegacyPrintf("service.auth", "[Auth] Warning: snapshot platform quota failed user=%d: %v (fail-open)", userID, err)
 	}
 	return nil
+}
+
+func ResolvedTokenVersion(user *User) int64 { return resolvedTokenVersion(user) }
+
+func (s *AuthService) DesktopRefreshIdentity(ctx context.Context, refreshToken, sid string) (int64, error) {
+	if s == nil || s.refreshTokenCache == nil || !strings.HasPrefix(refreshToken, refreshTokenPrefix) || !validDesktopSessionID(sid) {
+		return 0, ErrRefreshTokenInvalid
+	}
+	data, err := s.refreshTokenCache.GetRefreshToken(ctx, hashToken(refreshToken))
+	if err != nil || data == nil || !data.Desktop || data.FamilyID != sid || time.Now().After(data.ExpiresAt) {
+		return 0, ErrRefreshTokenInvalid
+	}
+	return data.UserID, nil
 }

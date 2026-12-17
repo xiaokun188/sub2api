@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"sync/atomic"
 
@@ -314,6 +315,77 @@ func (s *SettingService) SetDefaultSubscriptionGroupReader(reader DefaultSubscri
 // SetProxyRepository injects a proxy repo for resolving websearch provider proxy URLs.
 func (s *SettingService) SetProxyRepository(repo ProxyRepository) {
 	s.proxyRepo = repo
+}
+
+func (s *SettingService) GetAdminAccountUpstreamAPIs(ctx context.Context) ([]AdminAccountUpstreamAPI, error) {
+	if s == nil || s.settingRepo == nil {
+		return nil, errors.New("setting repository is not configured")
+	}
+	raw, err := s.settingRepo.GetValue(ctx, SettingKeyAdminAccountUpstreamAPIs)
+	if err != nil {
+		if errors.Is(err, ErrSettingNotFound) {
+			return []AdminAccountUpstreamAPI{}, nil
+		}
+		return nil, fmt.Errorf("get account upstream APIs: %w", err)
+	}
+	var items []AdminAccountUpstreamAPI
+	if err := json.Unmarshal([]byte(raw), &items); err != nil {
+		return nil, fmt.Errorf("decode account upstream APIs: %w", err)
+	}
+	if items == nil {
+		items = []AdminAccountUpstreamAPI{}
+	}
+	return items, nil
+}
+
+func (s *SettingService) UpdateAdminAccountUpstreamAPIs(ctx context.Context, items []AdminAccountUpstreamAPI) ([]AdminAccountUpstreamAPI, error) {
+	if s == nil || s.settingRepo == nil {
+		return nil, errors.New("setting repository is not configured")
+	}
+	if len(items) > 200 {
+		return nil, infraerrors.BadRequest("TOO_MANY_UPSTREAM_APIS", "up to 200 upstream API addresses can be configured")
+	}
+
+	ids := make(map[string]struct{}, len(items))
+	addresses := make(map[string]struct{}, len(items))
+	normalized := make([]AdminAccountUpstreamAPI, 0, len(items))
+	for _, item := range items {
+		item.ID = strings.TrimSpace(item.ID)
+		item.Name = strings.TrimSpace(item.Name)
+		item.BaseURL = strings.TrimSpace(item.BaseURL)
+		if item.ID == "" || len(item.ID) > 80 {
+			return nil, infraerrors.BadRequest("INVALID_UPSTREAM_API_ID", "each upstream API address requires a valid ID")
+		}
+		if item.Name == "" || len([]rune(item.Name)) > 100 {
+			return nil, infraerrors.BadRequest("INVALID_UPSTREAM_API_NAME", "upstream API name is required and must be 100 characters or fewer")
+		}
+		if item.BaseURL == "" || len(item.BaseURL) > 2048 {
+			return nil, infraerrors.BadRequest("INVALID_UPSTREAM_API_URL", "upstream API URL is required and must be 2048 bytes or fewer")
+		}
+		parsedURL, err := url.Parse(item.BaseURL)
+		if err != nil || (parsedURL.Scheme != "http" && parsedURL.Scheme != "https") || parsedURL.Host == "" {
+			return nil, infraerrors.BadRequest("INVALID_UPSTREAM_API_URL", "upstream API URL must be an absolute HTTP or HTTPS URL")
+		}
+		if _, exists := ids[item.ID]; exists {
+			return nil, infraerrors.BadRequest("DUPLICATE_UPSTREAM_API_ID", "upstream API IDs must be unique")
+		}
+		ids[item.ID] = struct{}{}
+		addressKey := strings.ToLower(strings.TrimRight(item.BaseURL, "/"))
+		if _, exists := addresses[addressKey]; exists {
+			return nil, infraerrors.BadRequest("DUPLICATE_UPSTREAM_API_URL", "upstream API URLs must be unique")
+		}
+		addresses[addressKey] = struct{}{}
+		normalized = append(normalized, item)
+	}
+
+	raw, err := json.Marshal(normalized)
+	if err != nil {
+		return nil, fmt.Errorf("encode account upstream APIs: %w", err)
+	}
+	if err := s.settingRepo.Set(ctx, SettingKeyAdminAccountUpstreamAPIs, string(raw)); err != nil {
+		return nil, fmt.Errorf("save account upstream APIs: %w", err)
+	}
+	return normalized, nil
 }
 
 func (s *SettingService) LoadForwardedClientIPSettings(ctx context.Context) error {

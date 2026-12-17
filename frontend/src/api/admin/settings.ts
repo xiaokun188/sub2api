@@ -19,6 +19,12 @@ export interface DefaultSubscriptionSetting {
   validity_days: number;
 }
 
+export interface AdminAccountUpstreamAPI {
+  id: string;
+  name: string;
+  base_url: string;
+}
+
 // ── 平台限额类型 ──────────────────────────────────────────────────
 /** 可设置默认限额的平台：平台清单中的全部具体平台（与后端 AllowedQuotaPlatforms 同源）。 */
 export type PlatformType = AccountPlatform
@@ -133,7 +139,9 @@ export type PaymentVisibleMethodSource =
   | "official_alipay"
   | "easypay_alipay"
   | "official_wxpay"
-  | "easypay_wxpay";
+  | "easypay_wxpay"
+  | "allinpay_alipay"
+  | "allinpay_wxpay";
 export type WeChatConnectMode = "open" | "mp" | "mobile";
 
 export interface PaymentVisibleMethodSourceOption {
@@ -175,6 +183,11 @@ const PAYMENT_VISIBLE_METHOD_SOURCE_OPTIONS: Record<
       labelZh: "易支付支付宝",
       labelEn: "EasyPay Alipay",
     },
+    {
+      value: "allinpay_alipay",
+      labelZh: "通联支付支付宝",
+      labelEn: "Allinpay Alipay",
+    },
   ],
   wxpay: [
     { value: "", labelZh: "未配置", labelEn: "Not configured" },
@@ -187,6 +200,11 @@ const PAYMENT_VISIBLE_METHOD_SOURCE_OPTIONS: Record<
       value: "easypay_wxpay",
       labelZh: "易支付微信",
       labelEn: "EasyPay WeChat Pay",
+    },
+    {
+      value: "allinpay_wxpay",
+      labelZh: "通联支付微信",
+      labelEn: "Allinpay WeChat Pay",
     },
   ],
 };
@@ -201,6 +219,8 @@ const PAYMENT_VISIBLE_METHOD_SOURCE_ALIASES: Record<
     official: "official_alipay",
     easypay_alipay: "easypay_alipay",
     easypay: "easypay_alipay",
+    allinpay_alipay: "allinpay_alipay",
+    allinpay: "allinpay_alipay",
   },
   wxpay: {
     official_wxpay: "official_wxpay",
@@ -210,6 +230,8 @@ const PAYMENT_VISIBLE_METHOD_SOURCE_ALIASES: Record<
     official: "official_wxpay",
     easypay_wxpay: "easypay_wxpay",
     easypay: "easypay_wxpay",
+    allinpay_wxpay: "allinpay_wxpay",
+    allinpay: "allinpay_wxpay",
   },
 };
 const WECHAT_CONNECT_MODE_OPTIONS: WeChatConnectModeOption[] = [
@@ -1083,6 +1105,23 @@ export async function getSettings(): Promise<SystemSettings> {
   return data;
 }
 
+export async function getAccountUpstreamAPIs(): Promise<AdminAccountUpstreamAPI[]> {
+  const { data } = await apiClient.get<AdminAccountUpstreamAPI[]>(
+    "/admin/settings/account-upstream-apis",
+  );
+  return data;
+}
+
+export async function updateAccountUpstreamAPIs(
+  items: AdminAccountUpstreamAPI[],
+): Promise<AdminAccountUpstreamAPI[]> {
+  const { data } = await apiClient.put<AdminAccountUpstreamAPI[]>(
+    "/admin/settings/account-upstream-apis",
+    { items },
+  );
+  return data;
+}
+
 /**
  * Update system settings
  * @param settings - Partial settings to update
@@ -1620,6 +1659,8 @@ export async function resetWebSearchUsage(payload: {
 export const settingsAPI = {
   getSettings,
   updateSettings,
+  getAccountUpstreamAPIs,
+  updateAccountUpstreamAPIs,
   testSmtpConnection,
   sendTestEmail,
   getEmailTemplates,
