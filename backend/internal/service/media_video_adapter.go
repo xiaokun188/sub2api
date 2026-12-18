@@ -621,6 +621,42 @@ func (s *OpenAIGatewayService) openMediaVideoContent(ctx context.Context, task *
 	return resp, nil
 }
 
+// OpenUsageVideoContent serves completed videos through the authenticated usage preview.
+func (s *OpenAIGatewayService) OpenUsageVideoContent(ctx context.Context, task *MediaVideoTask) (*http.Response, error) {
+	if task == nil || task.Status != "completed" {
+		return nil, fmt.Errorf("video content is unavailable")
+	}
+	ctx = WithHTTPUpstreamRedirectsDisabled(ctx)
+	switch task.Protocol {
+	case MediaProtocolOpenAIVideos:
+		return s.OpenMediaVideoContent(ctx, task)
+	case MediaProtocolDashScopeVideo:
+		// Preserve the signed object path and query exactly. Never attach provider credentials.
+		asset, err := url.Parse(task.OutputURL)
+		if err != nil || asset.Scheme != "https" || asset.User != nil || asset.Fragment != "" || asset.EscapedPath() == "" || asset.EscapedPath() == "/" || !dashScopeUsageVideoHost.MatchString(strings.ToLower(asset.Host)) {
+			return nil, fmt.Errorf("video asset URL is not allowed")
+		}
+		ctx = WithHTTPUpstreamPublicHostsOnly(ctx)
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, task.OutputURL, nil)
+		if err != nil {
+			return nil, fmt.Errorf("video asset URL is not allowed")
+		}
+		resp, err := s.httpUpstream.Do(req, "", task.AccountID, 0)
+		if err != nil {
+			return nil, fmt.Errorf("video asset is unavailable")
+		}
+		if resp.StatusCode != http.StatusOK {
+			_ = resp.Body.Close()
+			return nil, &MediaVideoContentStatusError{StatusCode: resp.StatusCode}
+		}
+		return resp, nil
+	default:
+		return nil, fmt.Errorf("unsupported content protocol")
+	}
+}
+
+var dashScopeUsageVideoHost = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*\.oss-accelerate\.aliyuncs\.com$`)
+
 const mediaVideoProbeLimit = 32 << 20
 
 func (s *OpenAIGatewayService) probeMediaVideoDuration(ctx context.Context, task *MediaVideoTask, account *Account) (int, error) {

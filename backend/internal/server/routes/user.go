@@ -111,6 +111,8 @@ func RegisterUserRoutes(
 			usage.GET("/errors", h.Usage.ListErrors)
 			usage.GET("/errors/:id", h.Usage.GetErrorDetail)
 			usage.GET("/:id", h.Usage.GetByID)
+			usage.GET("/:id/result", h.Usage.GenerationResult(h.OpenAIGateway, h.BatchImage, false))
+			usage.GET("/:id/result/content", h.Usage.GenerationResult(h.OpenAIGateway, h.BatchImage, true))
 			usage.GET("/stats", h.Usage.Stats)
 			// User dashboard endpoints
 			usage.GET("/dashboard/stats", h.Usage.DashboardStats)

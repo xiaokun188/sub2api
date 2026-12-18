@@ -431,3 +431,56 @@ func TestMediaVideoCompletedMP4DurationFallback(t *testing.T) {
 		})
 	}
 }
+
+func TestOpenUsageVideoContentProtocols(t *testing.T) {
+	const signed = "https://dashscope-a717.oss-accelerate.aliyuncs.com/path%2Fvideo.mp4?Signature=test%2Fsignature"
+	for _, tc := range []struct {
+		name, protocol, state, asset string
+		status, calls                int
+		ok                           bool
+	}{
+		{"DashScope signed OSS", MediaProtocolDashScopeVideo, "completed", signed, 200, 1, true},
+		{"OpenAI fixed content", MediaProtocolOpenAIVideos, "completed", signed, 200, 1, true},
+		{"not completed", MediaProtocolDashScopeVideo, "in_progress", signed, 200, 0, false},
+		{"unrelated protocol", MediaProtocolSeedance, "completed", signed, 200, 0, false},
+		{"unrelated host", MediaProtocolDashScopeVideo, "completed", "https://example.com/video.mp4", 200, 0, false},
+		{"lookalike suffix", MediaProtocolDashScopeVideo, "completed", "https://dashscope-a717.oss-accelerate.aliyuncs.com.example.com/video.mp4", 200, 0, false},
+		{"private IP", MediaProtocolDashScopeVideo, "completed", "https://127.0.0.1/video.mp4", 200, 0, false},
+		{"userinfo", MediaProtocolDashScopeVideo, "completed", "https://user@dashscope-a717.oss-accelerate.aliyuncs.com/video.mp4", 200, 0, false},
+		{"nonstandard port", MediaProtocolDashScopeVideo, "completed", "https://dashscope-a717.oss-accelerate.aliyuncs.com:8080/video.mp4", 200, 0, false},
+		{"insecure scheme", MediaProtocolDashScopeVideo, "completed", "http://dashscope-a717.oss-accelerate.aliyuncs.com/video.mp4", 200, 0, false},
+		{"redirect rejected", MediaProtocolDashScopeVideo, "completed", signed, 302, 1, false},
+		{"expired signed URL", MediaProtocolDashScopeVideo, "completed", signed, 403, 1, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			account := &Account{ID: 3, Type: AccountTypeAPIKey, Platform: PlatformOpenAI, Credentials: map[string]any{"api_key": "test-key"}}
+			upstream := &mediaVideoHTTPStub{statusCode: tc.status, response: "test response"}
+			svc := &OpenAIGatewayService{accountRepo: &mediaVideoAccountRepoStub{account: account}, httpUpstream: upstream}
+			task := &MediaVideoTask{Status: tc.state, Protocol: tc.protocol, AccountID: 3, BaseURL: "https://relay.example", UpstreamID: "remote-123", OutputURL: tc.asset}
+			resp, err := svc.OpenUsageVideoContent(context.Background(), task)
+			if tc.ok {
+				require.NoError(t, err)
+				require.Equal(t, http.StatusOK, resp.StatusCode)
+				require.NoError(t, resp.Body.Close())
+			} else {
+				require.Error(t, err)
+				require.NotContains(t, err.Error(), "Signature")
+			}
+			require.Len(t, upstream.requests, tc.calls)
+			if tc.calls == 0 {
+				return
+			}
+			req := upstream.requests[0]
+			require.Equal(t, http.MethodGet, req.Method)
+			require.True(t, HTTPUpstreamRedirectsDisabled(req.Context()))
+			if tc.protocol == MediaProtocolDashScopeVideo {
+				require.True(t, HTTPUpstreamPublicHostsOnly(req.Context()))
+				require.Equal(t, signed, req.URL.String())
+				require.Empty(t, req.Header.Get("Authorization"))
+			} else {
+				require.Equal(t, "https://relay.example/v1/videos/remote-123/content", req.URL.String())
+				require.Equal(t, "Bearer test-key", req.Header.Get("Authorization"))
+			}
+		})
+	}
+}

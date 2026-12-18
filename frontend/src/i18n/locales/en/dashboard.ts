@@ -331,6 +331,13 @@ export default {
 
   // Usage
   usage: {
+    generationResult: 'Generated result',
+    viewImages: 'View images',
+    playVideo: 'Play video',
+    resultUnavailable: 'Result unavailable',
+    resultLoading: 'Loading result…',
+    previousResult: 'Previous image',
+    nextResult: 'Next image',
     title: 'Usage Records',
     description: 'View and analyze your API usage history',
     costDetails: 'Cost Breakdown',

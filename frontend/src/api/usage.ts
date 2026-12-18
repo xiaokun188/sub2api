@@ -370,6 +370,23 @@ export async function getMyErrorDetail(id: number): Promise<UserErrorRequestDeta
   return data
 }
 
+export interface UsageImageGroup {
+  item: string
+  count: number
+}
+
+async function getResultImages(id: number, signal: AbortSignal): Promise<UsageImageGroup[]> {
+  const { data } = await apiClient.get<UsageImageGroup[]>(`/usage/${id}/result`, { signal })
+  return data
+}
+
+async function getResultContent(id: number, signal: AbortSignal, image?: { item: string; index: number }): Promise<Blob> {
+  const { data } = await apiClient.get<Blob>(`/usage/${id}/result/content`, {
+    responseType: 'blob', signal, params: image, timeout: 35_000
+  })
+  return data
+}
+
 export const usageAPI = {
   list,
   query,
@@ -377,6 +394,8 @@ export const usageAPI = {
   getStatsByDateRange,
   getByDateRange,
   getById,
+  getResultImages,
+  getResultContent,
   // Dashboard
   getDashboardStats,
   getDashboardTrend,

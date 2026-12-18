@@ -2851,3 +2851,14 @@ func TestLoadSimpleModeAutoCreateDefaultGroups(t *testing.T) {
 		})
 	}
 }
+
+func TestDefaultCSPAllowsOnlySameOriginAndBlobMedia(t *testing.T) {
+	var media [][]string
+	for _, directive := range strings.Split(DefaultCSPPolicy, ";") {
+		fields := strings.Fields(directive)
+		if len(fields) > 0 && fields[0] == "media-src" {
+			media = append(media, fields[1:])
+		}
+	}
+	require.Equal(t, [][]string{{"'self'", "blob:"}}, media)
+}

@@ -193,7 +193,32 @@
           default-sort-order="desc"
           @sort="handleSort"
           @ipGeoBatchFailed="handleIpGeoBatchFailed"
-        />
+        >
+          <template #generation-result="{ row }">
+            <button
+              v-if="resultKind(row) === 'image' || isSyncImagePreviewCandidate(row)"
+              :key="`${row.id}:${isSyncImagePreviewCandidate(row) ? previewRevision : 0}`"
+              v-usage-thumbnail="row.id"
+              type="button"
+              class="inline-flex items-center gap-2 rounded text-primary-600 hover:underline dark:text-primary-400"
+              :aria-label="t('usage.viewImages')"
+              :disabled="isSyncImagePreviewCandidate(row) && !thumbnails[row.id]"
+              @click="openResult(row.id, 'image')"
+            >
+              <img v-if="thumbnails[row.id]" :src="thumbnails[row.id]" alt="" class="h-9 w-12 rounded object-contain" />
+              <span v-if="thumbnails[row.id] === ''" class="text-xs text-gray-500">{{ t('usage.resultUnavailable') }}</span>
+              <span v-else-if="isSyncImagePreviewCandidate(row) && !thumbnails[row.id]" class="text-xs text-gray-500">{{ t('usage.resultLoading') }}</span>
+              <span v-else class="whitespace-nowrap text-xs">{{ t('usage.viewImages') }}</span>
+            </button>
+            <button
+              v-else-if="resultKind(row) === 'video'"
+              type="button"
+              class="whitespace-nowrap rounded text-sm text-primary-600 hover:underline dark:text-primary-400"
+              @click="openResult(row.id, 'video')"
+            >{{ t('usage.playVideo') }}</button>
+            <span v-else class="whitespace-nowrap text-xs text-gray-500">{{ row.image_count > 0 || (row.video_count ?? 0) > 0 ? t('usage.resultUnavailable') : '—' }}</span>
+          </template>
+        </UsageTable>
 
         <Pagination
           v-if="pagination.total > 0"
@@ -219,12 +244,24 @@
         @ipGeoBatchFailed="handleIpGeoBatchFailed"
       />
     </div>
+    <BaseDialog :show="result !== null" :title="t('usage.generationResult')" width="extra-wide" @close="closeResult">
+      <p v-if="resultLoading" role="status" class="py-8 text-center text-gray-500">{{ t('usage.resultLoading') }}</p>
+      <p v-else-if="!resultUrl" role="status" class="py-8 text-center text-gray-500">{{ t('usage.resultUnavailable') }}</p>
+      <video v-else-if="result?.kind === 'video'" :src="resultUrl" controls playsinline @error="clearResultMedia" class="mx-auto max-h-[65vh] w-full" />
+      <img v-else :src="resultUrl" :alt="t('usage.generationResult')" @error="clearResultMedia" class="mx-auto max-h-[65vh] max-w-full object-contain" />
+      <div v-if="resultImages.length > 1" class="mt-4 flex items-center justify-center gap-3">
+        <button type="button" class="btn btn-secondary" :aria-label="t('usage.previousResult')" :disabled="resultIndex === 0 || resultLoading" @click="showResultImage(resultIndex - 1)">‹</button>
+        <span>{{ resultIndex + 1 }} / {{ resultImages.length }}</span>
+        <button type="button" class="btn btn-secondary" :aria-label="t('usage.nextResult')" :disabled="resultIndex === resultImages.length - 1 || resultLoading" @click="showResultImage(resultIndex + 1)">›</button>
+      </div>
+    </BaseDialog>
   </AppLayout>
 
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch, type Directive } from 'vue'
+import BaseDialog from '@/components/common/BaseDialog.vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores/app'
 import { FeatureFlags, resolveFeatureFlag } from '@/utils/featureFlags'
@@ -261,6 +298,105 @@ import type { Column } from '@/components/common/types'
 import { COMMON_ERROR_STATUS_CODES } from '@/utils/errorBadges'
 
 const { t } = useI18n()
+
+const resultKind = (row: UsageLog) => {
+  if ((row.video_count ?? 0) > 0 && row.request_id.replace(/^grok-video:/, '').startsWith('vid_sub2_')) return 'video'
+  if (row.image_count > 0 && row.request_id.startsWith('batch_image_capture:')) return 'image'
+  return null
+}
+
+const isSyncImagePreviewCandidate = (row: UsageLog) => row.image_count > 0 && !resultKind(row) &&
+  (row.inbound_endpoint === '/v1/images/generations' || row.inbound_endpoint === '/v1/images/edits') &&
+  resolveUsageRequestType(row) === 'sync' && Date.parse(row.created_at) >= Date.now() - 24 * 60 * 60 * 1000
+
+const previewRevision = ref(0)
+const thumbnails = reactive<Record<number, string | undefined>>({})
+const thumbnailBlobs = new Map<number, Blob>()
+const thumbnailCleanups = new WeakMap<HTMLElement, () => void>()
+const vUsageThumbnail: Directive<HTMLElement, number> = {
+  mounted(el, { value: id }) {
+    const controller = new AbortController()
+    const load = async () => {
+      try {
+        const blob = await usageAPI.getResultContent(id, controller.signal)
+        if (!controller.signal.aborted) {
+          thumbnailBlobs.set(id, blob)
+          thumbnails[id] = URL.createObjectURL(blob)
+        }
+      } catch {
+        if (!controller.signal.aborted) thumbnails[id] = ''
+      }
+    }
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) return
+      observer?.disconnect()
+      void load()
+    })
+    if (observer) observer.observe(el)
+    else void load()
+    thumbnailCleanups.set(el, () => {
+      observer?.disconnect()
+      controller.abort()
+      const url = thumbnails[id]
+      if (url) URL.revokeObjectURL(url)
+      delete thumbnails[id]
+      thumbnailBlobs.delete(id)
+    })
+  },
+  unmounted(el) { thumbnailCleanups.get(el)?.() }
+}
+
+const result = ref<{ id: number; kind: 'image' | 'video' } | null>(null)
+const resultImages = ref<{ item: string; index: number }[]>([])
+const resultIndex = ref(0)
+const resultUrl = ref('')
+const resultLoading = ref(false)
+let resultRequest: AbortController | undefined
+
+function clearResultMedia() {
+  resultRequest?.abort()
+  if (resultUrl.value) URL.revokeObjectURL(resultUrl.value)
+  resultUrl.value = ''
+}
+
+function closeResult() {
+  clearResultMedia()
+  result.value = null
+  resultImages.value = []
+  resultLoading.value = false
+}
+
+async function showResultImage(index: number) {
+  const current = result.value
+  if (!current) return
+  clearResultMedia()
+  const request = new AbortController()
+  resultRequest = request
+  resultIndex.value = index
+  resultLoading.value = true
+  try {
+    if (current.kind === 'image' && !resultImages.value.length) {
+      const groups = await usageAPI.getResultImages(current.id, request.signal)
+      if (request.signal.aborted) return
+      resultImages.value = groups.flatMap(({ item, count }) => Array.from({ length: count }, (_, index) => ({ item, index })))
+      if (!resultImages.value.length) return
+    }
+    const thumbnail = current.kind === 'image' && index === 0 ? thumbnailBlobs.get(current.id) : undefined
+    const blob = thumbnail ?? await usageAPI.getResultContent(current.id, request.signal, resultImages.value[index])
+    if (!request.signal.aborted) resultUrl.value = URL.createObjectURL(blob)
+  } catch {
+    // The upstream may have expired this result; keep the dialog open with the unavailable state.
+  } finally {
+    if (!request.signal.aborted) resultLoading.value = false
+  }
+}
+
+function openResult(id: number, kind: 'image' | 'video') {
+  closeResult()
+  result.value = { id, kind }
+  void showResultImage(0)
+}
+
 const appStore = useAppStore()
 
 type DistributionMetric = 'tokens' | 'actual_cost'
@@ -459,6 +595,7 @@ const loadLogs = async () => {
       signal: controller.signal,
     })
     if (!controller.signal.aborted) {
+      previewRevision.value++
       usageLogs.value = res.items
       pagination.total = res.total
     }
@@ -752,6 +889,7 @@ const allColumns = computed<Column[]>(() => [
   { key: 'billing_mode', label: t('admin.usage.billingMode'), sortable: false },
   { key: 'tokens', label: t('usage.tokens'), sortable: false },
   { key: 'cost', label: t('usage.cost'), sortable: false },
+  { key: 'generation_result', label: t('usage.generationResult'), sortable: false },
   { key: 'latency', label: t('usage.latency'), sortable: false },
   { key: 'created_at', label: t('usage.time'), sortable: true },
   { key: 'user_agent', label: t('usage.userAgent'), sortable: false },
@@ -941,6 +1079,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  closeResult()
   ++errorReqSeq
   abortController?.abort()
   document.removeEventListener('click', handleColumnClickOutside)

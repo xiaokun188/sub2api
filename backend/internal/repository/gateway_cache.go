@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
@@ -24,6 +25,29 @@ type gatewayCache struct {
 
 func NewGatewayCache(rdb *redis.Client) service.GatewayCache {
 	return &gatewayCache{rdb: rdb}
+}
+
+func usageImagePreviewKey(record *service.UsageLog) string {
+	request := sha256.Sum256([]byte(record.RequestID))
+	return fmt.Sprintf("usage_image_preview:%d:%d:%d:%x", record.UserID, record.APIKeyID, record.ID, request)
+}
+
+func (c *gatewayCache) SetUsageImagePreview(ctx context.Context, record *service.UsageLog, previews [][]byte, ttl time.Duration) error {
+	data, err := json.Marshal(previews)
+	if err != nil {
+		return err
+	}
+	return c.rdb.Set(ctx, usageImagePreviewKey(record), data, ttl).Err()
+}
+
+func (c *gatewayCache) GetUsageImagePreview(ctx context.Context, record *service.UsageLog) ([][]byte, error) {
+	data, err := c.rdb.Get(ctx, usageImagePreviewKey(record)).Bytes()
+	if err != nil {
+		return nil, err
+	}
+	var previews [][]byte
+	err = json.Unmarshal(data, &previews)
+	return previews, err
 }
 
 // buildSessionKey 构建 session key，包含 groupID 实现分组隔离

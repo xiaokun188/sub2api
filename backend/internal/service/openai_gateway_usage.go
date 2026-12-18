@@ -26,6 +26,7 @@ type OpenAIRecordUsageInput struct {
 	CostOverride       *CostBreakdown
 	BalancePrepaid     bool
 	Result             *OpenAIForwardResult
+	ImagePreview       *UsageImagePreview
 	APIKey             *APIKey
 	User               *User
 	Account            *Account
@@ -519,7 +520,7 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 
 	simpleModeKeyRateLimitOnly := simpleModeKeyRateLimitBillingEnabled(s.cfg, apiKey)
 	if s.cfg != nil && s.cfg.RunMode == config.RunModeSimple && !simpleModeKeyRateLimitOnly {
-		writeUsageLogBestEffort(ctx, s.usageLogRepo, usageLog, "service.openai_gateway")
+		s.writeOpenAIUsageLog(ctx, usageLog, input)
 		logger.LegacyPrintf("service.openai_gateway", "[SIMPLE MODE] Usage recorded (not billed): user=%d, tokens=%d", usageLog.UserID, usageLog.TotalTokens())
 		s.deferredService.ScheduleLastUsedUpdate(account.ID)
 		return nil
@@ -557,9 +558,26 @@ func (s *OpenAIGatewayService) RecordUsage(ctx context.Context, input *OpenAIRec
 		writeUsageLogBestEffort(ctx, s.usageLogRepo, usageLog, "service.openai_gateway")
 		return billingErr
 	}
-	writeUsageLogBestEffort(ctx, s.usageLogRepo, usageLog, "service.openai_gateway")
+	s.writeOpenAIUsageLog(ctx, usageLog, input)
 
 	return nil
+}
+
+func (s *OpenAIGatewayService) writeOpenAIUsageLog(ctx context.Context, record *UsageLog, input *OpenAIRecordUsageInput) {
+	if input.ImagePreview != nil && record.ImageCount > 0 && s.usageLogRepo != nil {
+		// Only a fresh row can own a preview. A retried client request ID may
+		// resolve to an existing row and must never replace its media.
+		usageCtx, cancel := detachedBillingContext(ctx)
+		inserted, err := s.usageLogRepo.Create(usageCtx, record)
+		cancel()
+		if err == nil {
+			if inserted {
+				s.startUsageImagePreview(input.ImagePreview, record, input.Account)
+			}
+			return
+		}
+	}
+	writeUsageLogBestEffort(ctx, s.usageLogRepo, record, "service.openai_gateway")
 }
 
 // hasIdentifiedOpenAIResponsePricing 判断上游自报的响应模型是否可以作为计费基准，

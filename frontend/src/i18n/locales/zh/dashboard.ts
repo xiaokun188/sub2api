@@ -337,6 +337,13 @@ export default {
   // Usage
   usage: {
     title: '使用记录',
+    generationResult: '生成结果',
+    viewImages: '查看图片',
+    playVideo: '播放视频',
+    resultUnavailable: '结果不可用',
+    resultLoading: '正在加载结果…',
+    previousResult: '上一张',
+    nextResult: '下一张',
     description: '查看和分析您的 API 使用历史',
     costDetails: '费用明细',
     tokenDetails: 'Token 明细',

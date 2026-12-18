@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"strings"
 
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/logger"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
@@ -343,4 +345,58 @@ func batchImageError(c *gin.Context, err error) {
 			"message": message,
 		},
 	})
+}
+
+func (h *BatchImageHandler) writeUsageImageResult(ctx context.Context, c *gin.Context, record *service.UsageLog, batchID string, content bool) bool {
+	if h.service == nil || h.download == nil {
+		return false
+	}
+	owner := service.BatchImageOwner{UserID: record.UserID, APIKeyID: record.APIKeyID}
+	item := c.Query("item")
+	if !content || item == "" {
+		job, err := h.service.Get(ctx, owner, batchID)
+		if err != nil || job.Status != service.BatchImageJobStatusCompleted || job.OutputDeletedAt != nil {
+			return false
+		}
+		limit := 500
+		if content {
+			limit = 1
+		}
+		items, err := h.service.ListItems(ctx, owner, batchID, service.BatchImageItemsQuery{Status: "succeeded", Limit: limit})
+		if err != nil || len(items.Data) == 0 {
+			return false
+		}
+		if !content {
+			type imageGroup struct {
+				Item  string `json:"item"`
+				Count int    `json:"count"`
+			}
+			groups := make([]imageGroup, 0, len(items.Data))
+			for _, entry := range items.Data {
+				if entry.ImageCount > 0 {
+					groups = append(groups, imageGroup{Item: entry.CustomID, Count: entry.ImageCount})
+				}
+			}
+			if len(groups) == 0 {
+				return false
+			}
+			response.Success(c, groups)
+			return true
+		}
+		item = items.Data[0].CustomID
+	}
+	index, err := strconv.Atoi(c.DefaultQuery("index", "0"))
+	if err != nil || index < 0 {
+		return false
+	}
+	stream, err := h.download.OpenItemContent(ctx, owner, batchID, item, index)
+	if err != nil {
+		return false
+	}
+	defer stream.Reader.Close()
+	size := int64(-1)
+	if stream.ContentLength != nil {
+		size = *stream.ContentLength
+	}
+	return writeUsageResultMedia(c, stream.Reader, size, stream.ContentType, false)
 }

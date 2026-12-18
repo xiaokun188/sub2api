@@ -1,6 +1,10 @@
 package handler
 
 import (
+	"bytes"
+	"context"
+	"io"
+	"mime"
 	"net/http"
 	"strconv"
 	"strings"
@@ -434,6 +438,82 @@ func (h *UsageHandler) GetByID(c *gin.Context) {
 	}
 
 	response.Success(c, &h.userUsageLogs(c, []service.UsageLog{*record})[0])
+}
+
+// GenerationResult only resolves media identified by the authenticated user's usage record.
+func (h *UsageHandler) GenerationResult(gateway *OpenAIGatewayHandler, images *BatchImageHandler, content bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		subject, ok := middleware2.GetAuthSubjectFromContext(c)
+		if !ok || subject.UserID <= 0 {
+			response.Unauthorized(c, "User not authenticated")
+			return
+		}
+		id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+		if err != nil || id <= 0 {
+			response.BadRequest(c, "Invalid usage ID")
+			return
+		}
+		c.Header("Cache-Control", "private, no-store")
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 30*time.Second)
+		defer cancel()
+		record, err := h.usageService.GetByID(ctx, id)
+		if err == nil && record != nil && record.UserID == subject.UserID && record.APIKeyID > 0 {
+			videoID := strings.TrimPrefix(record.RequestID, "grok-video:")
+			if content && gateway != nil && record.VideoCount > 0 && strings.HasPrefix(videoID, "vid_sub2_") {
+				if gateway.writeUsageVideoResult(ctx, c, record, videoID) {
+					return
+				}
+			} else if batchID, matched := strings.CutPrefix(record.RequestID, "batch_image_capture:"); images != nil && record.ImageCount > 0 && matched && batchID != "" {
+				if images.writeUsageImageResult(ctx, c, record, batchID, content) {
+					return
+				}
+			} else if gateway != nil && record.ImageCount > 0 && record.InboundEndpoint != nil &&
+				(*record.InboundEndpoint == EndpointImagesGenerations || *record.InboundEndpoint == EndpointImagesEdits) {
+				previews := gateway.gatewayService.LoadUsageImagePreviews(ctx, record)
+				if len(previews) > 0 {
+					if !content {
+						response.Success(c, []gin.H{{"item": "", "count": len(previews)}})
+						return
+					}
+					index, err := strconv.Atoi(c.DefaultQuery("index", "0"))
+					if err == nil && index >= 0 && index < len(previews) && c.Query("item") == "" {
+						data := previews[index]
+						if writeUsageResultMedia(c, bytes.NewReader(data), int64(len(data)), "image/jpeg", false) {
+							return
+						}
+					}
+				}
+			}
+		}
+		response.NotFound(c, "Generation result is unavailable")
+	}
+}
+
+func writeUsageResultMedia(c *gin.Context, reader io.Reader, size int64, mediaType string, video bool) bool {
+	kind, _, _ := mime.ParseMediaType(mediaType)
+	limit := int64(16 << 20)
+	if video {
+		limit = 64 << 20
+		if kind != "video/mp4" && kind != "video/webm" {
+			return false
+		}
+	} else if kind != "image/png" && kind != "image/jpeg" && kind != "image/webp" && kind != "image/gif" && kind != "image/avif" {
+		return false
+	}
+	if size == 0 || size > limit {
+		return false
+	}
+	if size < 0 {
+		data, err := io.ReadAll(io.LimitReader(reader, limit+1))
+		if err != nil || len(data) == 0 || int64(len(data)) > limit {
+			return false
+		}
+		reader, size = bytes.NewReader(data), int64(len(data))
+	}
+	c.Header("X-Content-Type-Options", "nosniff")
+	c.Header("Content-Security-Policy", "default-src 'none'; sandbox")
+	c.DataFromReader(http.StatusOK, size, kind, io.LimitReader(reader, size), nil)
+	return true
 }
 
 // Stats handles getting usage statistics

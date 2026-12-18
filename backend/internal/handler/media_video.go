@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -301,4 +302,20 @@ func (h *OpenAIGatewayHandler) createMediaVideo(c *gin.Context) {
 		}
 	}
 	writeMediaVideoTask(c, task)
+}
+
+func (h *OpenAIGatewayHandler) writeUsageVideoResult(ctx context.Context, c *gin.Context, record *service.UsageLog, id string) bool {
+	if h.gatewayService == nil || h.gatewayService.MediaVideoStore() == nil {
+		return false
+	}
+	task, err := h.gatewayService.MediaVideoStore().GetMediaVideoTask(ctx, id, record.UserID, record.APIKeyID)
+	if err != nil || task == nil || task.ID != id || task.UserID != record.UserID || task.APIKeyID != record.APIKeyID || task.Status != "completed" {
+		return false
+	}
+	resp, err := h.gatewayService.OpenUsageVideoContent(ctx, task)
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	return resp.StatusCode == http.StatusOK && writeUsageResultMedia(c, resp.Body, resp.ContentLength, resp.Header.Get("Content-Type"), true)
 }

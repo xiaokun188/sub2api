@@ -17,6 +17,21 @@ import (
 	"go.uber.org/zap"
 )
 
+type usageImageResponseWriter struct {
+	gin.ResponseWriter
+	gateway *service.OpenAIGatewayService
+	preview *service.UsageImagePreview
+	reason  string
+}
+
+func (w *usageImageResponseWriter) Write(body []byte) (int, error) {
+	n, err := w.ResponseWriter.Write(body)
+	if status := w.Status(); status >= 200 && status < 300 && w.preview == nil {
+		w.preview, w.reason = w.gateway.CaptureUsageImagePreview(body)
+	}
+	return n, err
+}
+
 // Images handles OpenAI Images API requests.
 // POST /v1/images/generations
 // POST /v1/images/edits
@@ -158,6 +173,10 @@ func (h *OpenAIGatewayHandler) Images(c *gin.Context) {
 	sessionHash := h.gatewayService.GenerateExplicitSessionHash(c, body)
 	requestCtx := service.WithOpenAIImageSizeRouting(service.WithOpenAIImagesEndpoint(service.WithOpenAIImageGenerationIntent(c.Request.Context())), parsed.Size)
 
+	var preview *service.UsageImagePreview
+	var previewCaptureReason string
+	capturePreview := !parsed.Stream && !strings.HasSuffix(c.FullPath(), "/async")
+	defer func() { preview.Discard() }()
 	maxAccountSwitches := h.maxAccountSwitches
 	switchCount := 0
 	profitVetoCount := 0
@@ -268,6 +287,15 @@ func (h *OpenAIGatewayHandler) Images(c *gin.Context) {
 					accountReleaseFunc()
 				}
 			}()
+			if capturePreview {
+				original := c.Writer
+				writer := &usageImageResponseWriter{ResponseWriter: original, gateway: h.gatewayService, reason: "no_success_body"}
+				c.Writer = writer
+				defer func() {
+					c.Writer = original
+					preview, previewCaptureReason = writer.preview, writer.reason
+				}()
+			}
 			return h.gatewayService.ForwardImages(requestCtx, c, account, body, parsed, channelMapping.MappedModel)
 		}()
 		forwardDurationMs := time.Since(forwardStart).Milliseconds()
@@ -281,6 +309,8 @@ func (h *OpenAIGatewayHandler) Images(c *gin.Context) {
 			service.SetOpsLatencyMs(c, service.OpsTimeToFirstTokenMsKey, int64(*result.FirstTokenMs))
 		}
 		if err != nil {
+			preview.Discard()
+			preview = nil
 			if result != nil && result.ImageCount > 0 {
 				reqLog.Warn("openai.images.forward_partial_error_with_image_result",
 					zap.Int64("account_id", account.ID),
@@ -419,9 +449,24 @@ func (h *OpenAIGatewayHandler) Images(c *gin.Context) {
 		}
 		sessionID := service.ExtractClientSessionID(c)
 		channelUsageFields := clientRequestedUsageFields(c, channelMapping, requestModel, upstreamModel)
+		if capturePreview && result != nil && result.ImageCount > 0 {
+			if preview == nil {
+				reason := previewCaptureReason
+				if err != nil {
+					reason = "forward_failed"
+				}
+				reqLog.Warn("openai.images.preview_not_captured", zap.String("reason", reason))
+			} else {
+				reqLog.Debug("openai.images.preview_captured")
+			}
+		}
+		usagePreview := preview
+		preview = nil
 		h.submitMandatoryUsageRecordTask(c.Request.Context(), func(ctx context.Context) {
+			defer usagePreview.Discard()
 			if err := h.gatewayService.RecordUsage(ctx, &service.OpenAIRecordUsageInput{
 				Result:             result,
+				ImagePreview:       usagePreview,
 				APIKey:             apiKey,
 				User:               apiKey.User,
 				Account:            account,

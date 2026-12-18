@@ -12,6 +12,8 @@ const {
   getDashboardModels,
   getDashboardSnapshotV2,
   listMyErrorRequests,
+  getResultContent,
+  getResultImages,
   list,
   getAvailable,
   showError,
@@ -24,6 +26,8 @@ const {
   getDashboardModels: vi.fn(),
   getDashboardSnapshotV2: vi.fn(),
   listMyErrorRequests: vi.fn(),
+  getResultContent: vi.fn(),
+  getResultImages: vi.fn(),
   list: vi.fn(),
   getAvailable: vi.fn(),
   showError: vi.fn(),
@@ -83,6 +87,8 @@ vi.mock('@/api', () => ({
     getDashboardModels,
     getDashboardSnapshotV2,
     listMyErrorRequests,
+    getResultContent,
+    getResultImages,
   },
   keysAPI: {
     list,
@@ -150,7 +156,7 @@ const usageLog = {
   native_compaction_v2: false,
 }
 
-function mountUsageView() {
+function mountUsageView(withResultCells = false) {
   return mount(UsageView, {
     global: {
       stubs: {
@@ -160,7 +166,11 @@ function mountUsageView() {
         DateRangePicker: true,
         Icon: true,
         UsageStatsCards: { name: 'UsageStatsCards', props: ['stats'], template: '<div />' },
-        UsageTable: { ...chartStub, props: ['columns'] },
+        BaseDialog: { props: ['show'], template: '<div v-if="show" role="dialog"><slot /></div>' },
+        UsageTable: withResultCells ? {
+          props: ['columns', 'data'],
+          template: '<div><div v-for="row in data" :key="row.id" :data-usage-id="row.id"><slot name="generation-result" :row="row" /></div></div>',
+        } : { ...chartStub, props: ['columns'] },
         UserErrorRequestsTable: { name: 'UserErrorRequestsTable', props: ['rows', 'total', 'loading'], template: '<div />' },
         ModelDistributionChart: chartStub,
         GroupDistributionChart: chartStub,
@@ -178,6 +188,8 @@ describe('user UsageView', () => {
     getDashboardModels.mockReset()
     getDashboardSnapshotV2.mockReset()
     listMyErrorRequests.mockReset()
+    getResultContent.mockReset()
+    getResultImages.mockReset()
     list.mockReset()
     getAvailable.mockReset()
     showError.mockReset()
@@ -215,6 +227,60 @@ describe('user UsageView', () => {
     listMyErrorRequests.mockResolvedValue({ items: [], total: 0, page: 1, page_size: 20, pages: 0 })
     list.mockResolvedValue({ items: [{ id: 1, name: 'demo-key' }], total: 1, page: 1, page_size: 100, pages: 1 })
     getAvailable.mockResolvedValue([{ id: 1, name: 'default' }])
+  })
+
+  it('shows the optional result column and fetches video only when requested', async () => {
+    query.mockResolvedValue({ items: [
+      usageLog,
+      { ...usageLog, id: 2, request_id: 'grok-video:vid_sub2_remote', video_count: 1 },
+      { ...usageLog, id: 3, image_count: 1 },
+    ], total: 3, pages: 1 })
+    getResultContent.mockRejectedValue({ status: 404 })
+    const wrapper = mountUsageView(true)
+    await flushPromises()
+    const columns = wrapper.getComponent(UsageTable).props('columns').map((column) => column.key)
+    expect(columns[columns.indexOf('cost') + 1]).toBe('generation_result')
+    expect(wrapper.get('[data-usage-id="1"]').text()).toBe('—')
+    expect(wrapper.get('[data-usage-id="3"]').text()).toContain('usage.resultUnavailable')
+    expect(getResultContent).not.toHaveBeenCalled()
+    await wrapper.get('[data-usage-id="2"] button').trigger('click')
+    await flushPromises()
+    expect(getResultContent).toHaveBeenCalledTimes(1)
+    expect(getResultContent).toHaveBeenCalledWith(2, expect.any(AbortSignal), undefined)
+    expect(wrapper.get('[role="dialog"]').text()).toContain('usage.resultUnavailable')
+    wrapper.unmount()
+  })
+
+  it('opens a saved sync image and leaves missing or old results unavailable', async () => {
+    const recent = { ...usageLog, image_count: 1, inbound_endpoint: '/v1/images/generations', created_at: new Date().toISOString() }
+    query.mockResolvedValue({ items: [recent, { ...recent, id: 2 }, { ...recent, id: 3, created_at: usageLog.created_at }], total: 3, pages: 1 })
+    const image = new Blob(['jpeg'], { type: 'image/jpeg' })
+    getResultContent.mockImplementation(async (id) => {
+      if (id === 1) return image
+      throw { status: 404 }
+    })
+    getResultImages.mockResolvedValue([{ item: '', count: 1 }])
+    const originalCreate = URL.createObjectURL
+    const originalRevoke = URL.revokeObjectURL
+    URL.createObjectURL = vi.fn(() => 'blob:usage-image')
+    URL.revokeObjectURL = vi.fn()
+    const wrapper = mountUsageView(true)
+    try {
+      await flushPromises()
+      const preview = wrapper.get('[data-usage-id="1"] button')
+      expect(preview.text()).toContain('usage.viewImages')
+      expect(wrapper.get('[data-usage-id="2"]').text()).toContain('usage.resultUnavailable')
+      expect(wrapper.get('[data-usage-id="3"]').text()).toContain('usage.resultUnavailable')
+      expect(getResultContent.mock.calls.map(([id]) => id)).toEqual([1, 2])
+      await preview.trigger('click')
+      await flushPromises()
+      expect(getResultImages).toHaveBeenCalledWith(1, expect.any(AbortSignal))
+      expect(wrapper.get('[role="dialog"] img').attributes('src')).toBe('blob:usage-image')
+    } finally {
+      wrapper.unmount()
+      URL.createObjectURL = originalCreate
+      URL.revokeObjectURL = originalRevoke
+    }
   })
 
   it('invalidates the summary when the key changes and recovers on refresh', async () => {
