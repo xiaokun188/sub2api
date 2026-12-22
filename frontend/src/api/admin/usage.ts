@@ -4,6 +4,7 @@
  */
 
 import { apiClient } from '../client'
+import type { UsageImageGroup } from '../usage'
 import type { AdminUsageLog, UsageQueryParams, PaginatedResponse, UsageRequestType } from '@/types'
 import type { EndpointStat } from '@/types'
 
@@ -207,7 +208,21 @@ export async function cancelCleanupTask(taskId: number): Promise<{ id: number; s
   return data
 }
 
+async function getResultImages(id: number, signal: AbortSignal): Promise<UsageImageGroup[]> {
+  const { data } = await apiClient.get<UsageImageGroup[]>(`/admin/usage/${id}/result`, { signal })
+  return data
+}
+
+async function getResultContent(id: number, signal: AbortSignal, image?: { item: string; index: number }): Promise<Blob> {
+  const { data } = await apiClient.get<Blob>(`/admin/usage/${id}/result/content`, {
+    responseType: 'blob', signal, params: image, timeout: 35_000
+  })
+  return data
+}
+
 export const adminUsageAPI = {
+  getResultImages,
+  getResultContent,
   list,
   getStats,
   searchUsers,

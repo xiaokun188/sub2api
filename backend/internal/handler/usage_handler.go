@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/handler/dto"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/adminaccess"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/pagination"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/timezone"
@@ -442,11 +443,28 @@ func (h *UsageHandler) GetByID(c *gin.Context) {
 
 // GenerationResult only resolves media identified by the authenticated user's usage record.
 func (h *UsageHandler) GenerationResult(gateway *OpenAIGatewayHandler, images *BatchImageHandler, content bool) gin.HandlerFunc {
+	return h.generationResult(gateway, images, content, false)
+}
+
+// AdminGenerationResult allows session-authenticated admins, not management API keys.
+func (h *UsageHandler) AdminGenerationResult(gateway *OpenAIGatewayHandler, images *BatchImageHandler, content bool) gin.HandlerFunc {
+	return h.generationResult(gateway, images, content, true)
+}
+
+func (h *UsageHandler) generationResult(gateway *OpenAIGatewayHandler, images *BatchImageHandler, content, admin bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		subject, ok := middleware2.GetAuthSubjectFromContext(c)
 		if !ok || subject.UserID <= 0 {
 			response.Unauthorized(c, "User not authenticated")
 			return
+		}
+		if admin {
+			role, _ := middleware2.GetUserRoleFromContext(c)
+			if role != service.RoleAdmin || c.GetString("auth_method") != service.AuditAuthMethodJWT ||
+				adminaccess.FromContext(c.Request.Context()) != nil {
+				response.Forbidden(c, "Administrator session required")
+				return
+			}
 		}
 		id, err := strconv.ParseInt(c.Param("id"), 10, 64)
 		if err != nil || id <= 0 {
@@ -457,7 +475,7 @@ func (h *UsageHandler) GenerationResult(gateway *OpenAIGatewayHandler, images *B
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 30*time.Second)
 		defer cancel()
 		record, err := h.usageService.GetByID(ctx, id)
-		if err == nil && record != nil && record.UserID == subject.UserID && record.APIKeyID > 0 {
+		if err == nil && record != nil && (admin || record.UserID == subject.UserID) && record.APIKeyID > 0 {
 			videoID := strings.TrimPrefix(record.RequestID, "grok-video:")
 			if content && gateway != nil && record.VideoCount > 0 && strings.HasPrefix(videoID, "vid_sub2_") {
 				if gateway.writeUsageVideoResult(ctx, c, record, videoID) {

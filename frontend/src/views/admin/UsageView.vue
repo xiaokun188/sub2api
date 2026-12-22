@@ -134,7 +134,23 @@
             @sort="handleSort"
             @userClick="handleUserClick"
             @ipGeoBatchFailed="handleIpGeoBatchFailed"
-          />
+          >
+            <template #generation-result="{ row }">
+              <button
+                v-if="generationResultKind(row) === 'image'"
+                type="button"
+                class="whitespace-nowrap rounded text-sm text-primary-600 hover:underline dark:text-primary-400"
+                @click="openResult(row.id, 'image')"
+              >{{ t('usage.viewImages') }}</button>
+              <button
+                v-else-if="generationResultKind(row) === 'video'"
+                type="button"
+                class="whitespace-nowrap rounded text-sm text-primary-600 hover:underline dark:text-primary-400"
+                @click="openResult(row.id, 'video')"
+              >{{ t('usage.playVideo') }}</button>
+              <span v-else class="whitespace-nowrap text-xs text-gray-500">{{ row.image_count > 0 || (row.video_count ?? 0) > 0 ? t('usage.resultUnavailable') : '—' }}</span>
+            </template>
+          </UsageTable>
           <Pagination
             v-if="pagination.total > 0"
             :page="pagination.page"
@@ -183,6 +199,17 @@
     :end-date="endDate"
     @close="cleanupDialogVisible = false"
   />
+  <BaseDialog :show="result !== null" :title="t('usage.generationResult')" width="extra-wide" @close="closeResult">
+    <p v-if="resultLoading" role="status" class="py-8 text-center text-gray-500">{{ t('usage.resultLoading') }}</p>
+    <p v-else-if="!resultUrl" role="status" class="py-8 text-center text-gray-500">{{ t('usage.resultUnavailable') }}</p>
+    <video v-else-if="result?.kind === 'video'" :src="resultUrl" controls playsinline @error="clearResultMedia" class="mx-auto max-h-[65vh] w-full" />
+    <img v-else :src="resultUrl" :alt="t('usage.generationResult')" @error="clearResultMedia" class="mx-auto max-h-[65vh] max-w-full object-contain" />
+    <div v-if="resultImages.length > 1" class="mt-4 flex items-center justify-center gap-3">
+      <button type="button" class="btn btn-secondary" :aria-label="t('usage.previousResult')" :disabled="resultIndex === 0 || resultLoading" @click="loadResult(resultIndex - 1)">‹</button>
+      <span>{{ resultIndex + 1 }} / {{ resultImages.length }}</span>
+      <button type="button" class="btn btn-secondary" :aria-label="t('usage.nextResult')" :disabled="resultIndex === resultImages.length - 1 || resultLoading" @click="loadResult(resultIndex + 1)">›</button>
+    </div>
+  </BaseDialog>
   <!-- Balance history modal triggered from usage table user click -->
   <UserBalanceHistoryModal
     :show="showBalanceHistoryModal"
@@ -214,10 +241,70 @@ import type { OpsErrorLog } from '@/api/admin/ops'
 import ModelDistributionChart from '@/components/charts/ModelDistributionChart.vue'; import GroupDistributionChart from '@/components/charts/GroupDistributionChart.vue'; import TokenUsageTrend from '@/components/charts/TokenUsageTrend.vue'
 import EndpointDistributionChart from '@/components/charts/EndpointDistributionChart.vue'
 import Icon from '@/components/icons/Icon.vue'
+import BaseDialog from '@/components/common/BaseDialog.vue'
 import type { AdminUsageLog, TrendDataPoint, ModelStat, GroupStat, EndpointStat, AdminUser } from '@/types'; import type { AdminUsageStatsResponse, AdminUsageQueryParams } from '@/api/admin/usage'
 
 const { t } = useI18n()
 const appStore = useAppStore()
+type ResultKind = 'image' | 'video'
+const result = ref<{ id: number; kind: ResultKind } | null>(null)
+const resultImages = ref<{ item: string; index: number }[]>([])
+const resultIndex = ref(0)
+const resultUrl = ref('')
+const resultLoading = ref(false)
+let resultRequest: AbortController | undefined
+
+function generationResultKind(row: AdminUsageLog): ResultKind | null {
+  if ((row.video_count ?? 0) > 0 && row.request_id.replace(/^grok-video:/, '').startsWith('vid_sub2_')) return 'video'
+  if (row.image_count <= 0) return null
+  if (row.request_id.startsWith('batch_image_capture:')) return 'image'
+  return (row.inbound_endpoint === '/v1/images/generations' || row.inbound_endpoint === '/v1/images/edits') &&
+    resolveUsageRequestType(row) === 'sync' && Date.parse(row.created_at) >= Date.now() - 24 * 60 * 60 * 1000 ? 'image' : null
+}
+
+function clearResultMedia() {
+  resultRequest?.abort()
+  resultRequest = undefined
+  if (resultUrl.value) URL.revokeObjectURL(resultUrl.value)
+  resultUrl.value = ''
+}
+
+function closeResult() {
+  clearResultMedia()
+  result.value = null
+  resultImages.value = []
+  resultLoading.value = false
+}
+
+async function loadResult(index: number) {
+  const current = result.value
+  if (!current) return
+  clearResultMedia()
+  const request = new AbortController()
+  resultRequest = request
+  resultLoading.value = true
+  resultIndex.value = index
+  try {
+    if (current.kind === 'image' && !resultImages.value.length) {
+      const groups = await adminUsageAPI.getResultImages(current.id, request.signal)
+      if (request.signal.aborted) return
+      resultImages.value = groups.flatMap(({ item, count }) => Array.from({ length: count }, (_, index) => ({ item, index })))
+      if (!resultImages.value.length) return
+    }
+    const blob = await adminUsageAPI.getResultContent(current.id, request.signal, resultImages.value[index])
+    if (!request.signal.aborted) resultUrl.value = URL.createObjectURL(blob)
+  } catch {
+    // Missing and expired results share the unavailable state.
+  } finally {
+    if (!request.signal.aborted) resultLoading.value = false
+  }
+}
+
+function openResult(id: number, kind: ResultKind) {
+  closeResult()
+  result.value = { id, kind }
+  void loadResult(0)
+}
 type DistributionMetric = 'tokens' | 'actual_cost'
 type EndpointSource = 'inbound' | 'upstream' | 'path'
 type ModelDistributionSource = 'requested' | 'upstream' | 'mapping'
@@ -666,6 +753,7 @@ const allColumns = computed(() => [
   { key: 'stream', label: t('usage.type'), sortable: false },
   { key: 'billing_mode', label: t('admin.usage.billingMode'), sortable: false },
   { key: 'tokens', label: t('usage.tokens'), sortable: false },
+  { key: 'generation_result', label: t('usage.generationResult'), sortable: false },
   { key: 'cost', label: t('usage.cost'), sortable: false },
   { key: 'upstream_cost', label: t('usage.upstreamCost'), sortable: false },
   { key: 'profit', label: t('usage.profit'), sortable: false },
@@ -897,7 +985,7 @@ onMounted(() => {
   loadSavedErrColumns()
   document.addEventListener('click', handleColumnClickOutside)
 })
-onUnmounted(() => { abortController?.abort(); exportAbortController?.abort(); document.removeEventListener('click', handleColumnClickOutside) })
+onUnmounted(() => { closeResult(); abortController?.abort(); exportAbortController?.abort(); document.removeEventListener('click', handleColumnClickOutside) })
 
 watch(modelDistributionSource, (source) => {
   void loadModelStats(source)

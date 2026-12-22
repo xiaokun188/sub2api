@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Wei-Shaw/sub2api/internal/config"
+	"github.com/Wei-Shaw/sub2api/internal/pkg/adminaccess"
 	"github.com/Wei-Shaw/sub2api/internal/server/middleware"
 	"github.com/Wei-Shaw/sub2api/internal/service"
 	"github.com/gin-gonic/gin"
@@ -86,6 +87,65 @@ func TestUsageGenerationResultRequiresOwnedUsageRecord(t *testing.T) {
 				require.Equal(t, "private, no-store", out.Header().Get("Cache-Control"))
 			}
 		})
+	}
+}
+
+func TestAdminUsageGenerationResultRequiresAdminSession(t *testing.T) {
+	for _, tc := range []struct {
+		name, role, auth string
+		principal        *adminaccess.Principal
+		status           int
+	}{
+		{"no session", "", "", nil, http.StatusUnauthorized},
+		{"ordinary user", "user", service.AuditAuthMethodJWT, nil, http.StatusForbidden},
+		{"unknown method", service.RoleAdmin, "", nil, http.StatusForbidden},
+		{"management key", service.RoleAdmin, service.AuditAuthMethodAdminAPIKey, nil, http.StatusForbidden},
+		{"restricted key", service.RoleAdmin, service.AuditAuthMethodAdminAPIKey, &adminaccess.Principal{}, http.StatusForbidden},
+		{"full access key", service.RoleAdmin, service.AuditAuthMethodAdminAPIKey, &adminaccess.Principal{Policy: adminaccess.Policy{FullAccess: true}}, http.StatusForbidden},
+		{"admin session", service.RoleAdmin, service.AuditAuthMethodJWT, nil, http.StatusOK},
+	} {
+		for _, content := range []bool{false, true} {
+			name, path := tc.name+"/metadata", "/admin/usage/5/result"
+			if content {
+				name, path = tc.name+"/content", path+"/content"
+			}
+			t.Run(name, func(t *testing.T) {
+				endpoint := EndpointImagesGenerations
+				repo := &usageGenerationLogRepo{record: &service.UsageLog{ID: 5, UserID: 7, APIKeyID: 13, ImageCount: 1, InboundEndpoint: &endpoint}}
+				cache := &usageImagePreviewTestCache{previews: [][]byte{[]byte("fixture-jpeg")}}
+				gateway := &OpenAIGatewayHandler{gatewayService: service.NewOpenAIGatewayService(nil, repo, nil, nil, nil, nil, cache, &config.Config{}, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)}
+				h := NewUsageHandler(service.NewUsageService(repo, nil, nil, nil), nil, nil, nil, nil)
+				engine := gin.New()
+				engine.GET(path, func(c *gin.Context) {
+					c.Params = gin.Params{{Key: "id", Value: "5"}}
+					if tc.role != "" {
+						c.Set(string(middleware.ContextKeyUser), middleware.AuthSubject{UserID: 8})
+						c.Set(string(middleware.ContextKeyUserRole), tc.role)
+						c.Set("auth_method", tc.auth)
+					}
+					if tc.principal != nil {
+						c.Request = c.Request.WithContext(adminaccess.WithPrincipal(c.Request.Context(), tc.principal))
+					}
+				}, h.AdminGenerationResult(gateway, nil, content))
+				out := httptest.NewRecorder()
+				engine.ServeHTTP(out, httptest.NewRequest(http.MethodGet, path, nil))
+				require.Equal(t, tc.status, out.Code)
+				if tc.status != http.StatusOK {
+					require.Zero(t, repo.lookups)
+					require.Zero(t, cache.loaded)
+					return
+				}
+				require.Equal(t, 1, repo.lookups)
+				require.Equal(t, 1, cache.loaded)
+				require.Equal(t, "private, no-store", out.Header().Get("Cache-Control"))
+				if content {
+					require.Equal(t, "image/jpeg", out.Header().Get("Content-Type"))
+					require.Equal(t, "fixture-jpeg", out.Body.String())
+				} else {
+					require.Contains(t, out.Body.String(), `"count":1`)
+				}
+			})
+		}
 	}
 }
 

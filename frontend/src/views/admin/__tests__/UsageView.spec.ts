@@ -4,7 +4,7 @@ import { defineComponent, ref } from 'vue'
 
 import UsageView from '../UsageView.vue'
 
-const { list, exportList, getStats, getSnapshotV2, getById, getModelStats, listErrorLogs, routeQuery, aoaToSheet, sheetAddAoa, saveAs, xlsxWrite } = vi.hoisted(() => {
+const { list, exportList, getResultImages, getResultContent, getStats, getSnapshotV2, getById, getModelStats, listErrorLogs, routeQuery, aoaToSheet, sheetAddAoa, saveAs, xlsxWrite } = vi.hoisted(() => {
   vi.stubGlobal('localStorage', {
     getItem: vi.fn(() => null),
     setItem: vi.fn(),
@@ -14,6 +14,8 @@ const { list, exportList, getStats, getSnapshotV2, getById, getModelStats, listE
   return {
     list: vi.fn(),
 		exportList: vi.fn(),
+    getResultImages: vi.fn(),
+    getResultContent: vi.fn(),
     getStats: vi.fn(),
     getSnapshotV2: vi.fn(),
     getById: vi.fn(),
@@ -69,6 +71,8 @@ vi.mock('@/api/admin', () => ({
 
 vi.mock('@/api/admin/usage', () => ({
   adminUsageAPI: {
+    getResultImages,
+    getResultContent,
 		list: exportList,
   },
 }))
@@ -882,4 +886,67 @@ describe('admin UsageView Excel export', () => {
 			[0, 0.003, 0, 0, 0.002, 0.004],
 		])
 	})
+})
+
+describe('admin UsageView generated media', () => {
+  it('loads images and videos only on click and handles unavailable results', async () => {
+    const createObjectURL = vi.fn(() => 'blob:fixture')
+    const revokeObjectURL = vi.fn()
+    const url = globalThis.URL
+    vi.stubGlobal('URL', Object.assign(class extends url {}, { createObjectURL, revokeObjectURL }))
+    list.mockResolvedValue({ items: [
+      { id: 11, request_id: 'sync-image', image_count: 2, stream: false, inbound_endpoint: '/v1/images/generations', created_at: new Date().toISOString() },
+      { id: 12, request_id: 'grok-video:vid_sub2_fixture', image_count: 0, video_count: 1 },
+      { id: 13, request_id: 'batch_image_capture:expired', image_count: 1 },
+      { id: 14, request_id: 'text', image_count: 0 },
+    ], total: 4, pages: 1 })
+    getStats.mockResolvedValue(null)
+    getSnapshotV2.mockResolvedValue({ trend: [], models: [], groups: [] })
+    getResultImages.mockReset().mockResolvedValueOnce([{ item: '', count: 2 }]).mockRejectedValueOnce(new Error('not found'))
+    getResultContent.mockReset().mockResolvedValue(new Blob(['fixture']))
+    const wrapper = mount(UsageView, { global: { stubs: {
+      AppLayout: AppLayoutStub, UsageStatsCards: true, UsageFilters: UsageFiltersStub,
+      UsageTable: {
+        props: ['columns', 'data'],
+        template: `<div><span v-for="column in columns" :key="column.key">{{ column.label }}</span><div v-for="row in data" :key="row.id" :data-row="row.id"><slot name="generation-result" :row="row" /></div></div>`,
+      },
+      BaseDialog: { props: ['show'], emits: ['close'], template: `<div v-if="show"><button data-preview-close @click="$emit('close')">close</button><slot /></div>` },
+      UsageExportProgress: true, UsageCleanupDialog: true, UserBalanceHistoryModal: true,
+      Pagination: true, Select: true, DateRangePicker: true, Icon: true, TokenUsageTrend: true,
+      ModelDistributionChart: true, GroupDistributionChart: true, EndpointDistributionChart: true,
+      UserTokenRanking: true, OpsErrorLogTable: true, OpsErrorDetailModal: true,
+    } } })
+    try {
+      await flushPromises()
+      expect(wrapper.text()).toContain('usage.generationResult')
+      expect(getResultImages).not.toHaveBeenCalled()
+      expect(getResultContent).not.toHaveBeenCalled()
+      expect(wrapper.get('[data-row="14"]').find('button').exists()).toBe(false)
+
+      await wrapper.get('[data-row="11"] button').trigger('click')
+      await flushPromises()
+      expect(getResultImages).toHaveBeenCalledWith(11, expect.any(AbortSignal))
+      expect(getResultContent).toHaveBeenLastCalledWith(11, expect.any(AbortSignal), { item: '', index: 0 })
+      expect(wrapper.get('img[alt="usage.generationResult"]').attributes('src')).toBe('blob:fixture')
+      await wrapper.get('[aria-label="usage.nextResult"]').trigger('click')
+      await flushPromises()
+      expect(getResultContent).toHaveBeenLastCalledWith(11, expect.any(AbortSignal), { item: '', index: 1 })
+      await wrapper.get('[data-preview-close]').trigger('click')
+      expect(revokeObjectURL).toHaveBeenCalledWith('blob:fixture')
+
+      await wrapper.get('[data-row="12"] button').trigger('click')
+      await flushPromises()
+      expect(getResultContent).toHaveBeenLastCalledWith(12, expect.any(AbortSignal), undefined)
+      expect(wrapper.get('video').attributes('src')).toBe('blob:fixture')
+      await wrapper.get('[data-preview-close]').trigger('click')
+
+      await wrapper.get('[data-row="13"] button').trigger('click')
+      await flushPromises()
+      expect(wrapper.get('[role="status"]').text()).toBe('usage.resultUnavailable')
+      expect(getResultContent).toHaveBeenCalledTimes(3)
+    } finally {
+      wrapper.unmount()
+      vi.stubGlobal('URL', url)
+    }
+  })
 })
